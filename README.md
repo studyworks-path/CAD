@@ -11,6 +11,7 @@ It also includes:
 - Four games: Keep them stable, Time critical, Beat the clock and Hot Seat with a Heads Up option.
 - Do a shift: five jobs from five different presenting complaints, back to back, with an end-of-shift summary.
 - Weak spots: any case a student doesn't diagnose right first time comes back after three days, and drops off once they get it right.
+- Your station: students earn credits for right answers in cases and spend them on gear for their paramedic and vehicle. Each case pays out once a day. Credits are saved on the student's device.
 - A "Report a problem" link on every step of every case, which opens an email to the paper coordinator with the case and step filled in.
 
 ## Install on a phone
@@ -25,6 +26,7 @@ After the first visit it works with no signal. When it's online it checks for a 
 ## Files
 
 - `index.html`: the whole app.
+- `station-kit.js`: the rewards station (shop, credits and artwork). The app loads it, so keep it next to `index.html`.
 - `manifest.json`, `sw.js` and the three `icon-*.png` files: these make it installable and let it work offline.
 - `.nojekyll`: tells GitHub Pages to serve the files as they are.
 

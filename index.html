@@ -309,6 +309,9 @@ body.dys.od .ps-name,body.dys.od .hu-dx,body.dys.od .lu-name{letter-spacing:0}
 .shift-tbl th,.shift-tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--grey-200);vertical-align:top}
 .shift-tbl th{font-size:13px;color:var(--grey-500);font-weight:700}
 .shift-tbl .ok{color:#1f8a4c;font-weight:700}.shift-tbl .no{color:var(--coral);font-weight:700}
+.stn-round{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff8dc;border:1.5px solid #f0d878;border-radius:14px;padding:10px 14px;margin:6px 0 16px;font-family:var(--sans);font-size:15px}
+.stn-round svg{width:22px;height:22px;flex:none}.stn-round span{flex:1;min-width:160px}
+#stationSlot{margin:0 0 18px}
 .install-note{font-family:var(--sans);font-size:14px;color:var(--ink-2);margin:4px 0 10px}
 
 /* ---- learn ---- */
@@ -360,6 +363,7 @@ body.dys.od .ps-name,body.dys.od .hu-dx,body.dys.od .lu-name{letter-spacing:0}
     <div id="nbody"><p class="empty">What you find goes here. Use it when you make your diagnosis.</p></div>
   </aside>
 </div>
+<script src="station-kit.js"></script>
 <script>
 var DX = [
 {
@@ -13660,7 +13664,7 @@ function mcq(container, item, key, onDone){
         fb.className="fb right"; fb.innerHTML="<b>"+withName("Ka pai!")+"</b> "+esc(item.ex||"");
         if(item.opts.length>1) peekHint(fb,"Tap the other answers to see why they don't fit. It won't change your score.");
         pk=peekBox(fb);
-        st.scores[key]=(tries===1); if(tries===1) CADP.answer();
+        st.scores[key]=(tries===1); if(tries===1) CADP.answer(); credit(key,tries);
         if(onDone) onDone();
       } else {
         b.classList.add("wrong"); b.disabled=true;
@@ -13697,7 +13701,7 @@ function gcsTask(container, d, key, onDone){
     tries++;
     var wrong=["E","V","M"].filter(function(k){return +sels[k].value!==ans[k];});
     if(!wrong.length){
-      st.scores[key]=(tries===1); if(tries===1) CADP.answer(); chk.remove(); ["E","V","M"].forEach(function(k){sels[k].disabled=true;});
+      st.scores[key]=(tries===1); if(tries===1) CADP.answer(); credit(key,tries); chk.remove(); ["E","V","M"].forEach(function(k){sels[k].disabled=true;});
       fb.className="fb right"; fb.innerHTML="<b>Correct: GCS "+(d.e+d.v+d.m)+" (E"+d.e+" V"+d.v+" M"+d.m+").</b> "+esc(d.ex||"");
       if(onDone) onDone((d.e+d.v+d.m)+" (E"+d.e+" V"+d.v+" M"+d.m+")");
     } else { fb.className="fb wrong"; fb.innerHTML="<b>"+withName("Not quite.")+"</b> Have another look at: "+wrong.map(function(k){return {E:"eyes",V:"verbal",M:"motor"}[k];}).join(", ")+"."; }
@@ -13721,7 +13725,7 @@ function multi(container, item, key, onDone){
     tries++;
     var wrong=item.items.filter(function(it,i){return !!picked[i]!==it[1];}).length;
     if(!wrong){
-      st.scores[key]=(tries===1); if(tries===1) CADP.answer(); chk.remove();
+      st.scores[key]=(tries===1); if(tries===1) CADP.answer(); credit(key,tries); chk.remove();
       btns.forEach(function(b,i){ var it=item.items[i]; b.disabled=true; b.classList.remove("sel"); b.classList.add(it[1]?"abn":"nrm");
         b.innerHTML=esc(it[0])+'<span class="why">'+esc((it[1]?"Abnormal. ":"Normal. ")+it[2])+'</span>'; });
       fb.className="fb right"; fb.innerHTML="<b>"+withName("Ka pai!")+"</b> "+esc(item.ex||"");
@@ -13754,6 +13758,7 @@ RENDER.home = function(){
   main.innerHTML="";
   hostSays(main,withName("Kia ora!"),"Start by learning a diagnosis, then practise it in a case. Treat each case like a real job: it won't tell you which questions matter."); var hb=main.lastChild.querySelector(".bubble b"); if(hb) hb.id="homeHi";
   CADP.homeCard(main); CADP.paint();
+  if(typeof mountStation==="function") mountStation(main);
   main.appendChild(el("div",{class:"kicker"},"Case trainer"));
   main.appendChild(el("h2",null,"Assess, diagnose, justify"));
   main.appendChild(el("p",{class:"lede"},"Work through a job from the MDT to disposition. You'll do your primary survey, decide between a rapid body survey and the four frames, take a history, record vital signs and do a systems-based assessment. Then you'll commit to a working diagnosis and justify it."));
@@ -13791,6 +13796,7 @@ function start(sc){
   S=sc; st={stage:"dispatch",examSys:null,examFirst:null,notes:[],scores:{},asked:{f1:{},f2:{},f3:{},f4:{}},vitals:{},exam:{},rbs:{},dxTries:0,dxPick:null,ro:null,checks:[],justify:""};
   renderNotes();
   document.getElementById("restart").hidden=false;
+  if(window.Station) Station.startRound();
   go("dispatch");
 }
 document.getElementById("restart").onclick=function(){ goHome(this); };
@@ -13851,6 +13857,7 @@ RENDER.primary=function(){
       b.onclick=function(){
         if(k===want){
           if(!wrongs) firstTry++;
+          credit("seq_"+k,wrongs+1);
           done.push(k);
           var stp=S.primary.steps[k];
           log.appendChild(el("div",{class:"finding"},'<span class="lab">'+esc(stp.label)+'</span>'+esc(stp.find)));
@@ -14117,7 +14124,7 @@ RENDER.dx=function(){
         st.dxTries++;
         var alt=(D.accept||{})[d.n];
         if(d.n===D.correct || alt){
-          solved=true; st.scores.dx=(st.dxTries===1); if(st.dxTries===1) CADP.answer(); st.dxPick=d.n; draw();
+          solved=true; st.scores.dx=(st.dxTries===1); if(st.dxTries===1) CADP.answer(); credit("dx",st.dxTries); st.dxPick=d.n; draw();
           fb.className="fb right"; fb.innerHTML="<b>"+withName("Ka pai.")+" That fits.</b> "+(st.dxTries===1?"First choice. ":"")+(alt?esc(alt)+" ":"")+"Now test it: which differentials could you still be missing, and what argues against each?";
           peekHint(fb,"Tap any other diagnosis to see why it does or doesn't fit. It won't change your score."); fb.parentNode.insertBefore(dxPeek,fb.nextSibling);
           note("Reasoning","Working diagnosis",d.n);
@@ -14270,6 +14277,7 @@ var CADP=(function(){
     Object.keys(daily.days).forEach(function(k){ if(k<addDays(t,-400)) delete daily.days[k]; });
     var st=streak(), prev=daily.best||0; if(st>prev) daily.best=st;
     set("daily",daily);
+    if(justMet && window.Station) Station.earn(20,"for your daily goal");
     if(justMet) toast("Daily goal reached. Streak: "+plural(st,"day")+". Kia pai te rā!");
     else if(st>prev && st>=2) toast("New best streak: "+plural(st,"day")+".");
     paintStreak(justMet);
@@ -15127,6 +15135,7 @@ function afterStage(stage){
       main.insertBefore(queueNext(),main.firstChild); main.appendChild(queueNext());
     }
   }
+  if(S && stage==="debrief" && typeof stationDebrief==="function") stationDebrief();
   if(S) reportLink(main,stage);
 }
 function queueNext(){
@@ -15266,6 +15275,64 @@ Object.keys(RENDER).forEach(function(k){
   var f=RENDER[k];
   RENDER[k]=function(){ var out=f.apply(this,arguments); document.getElementById("restart").hidden=false; resetHomeBtn(); return out; };
 });
+
+/* ===================== Rewards station =====================
+   Uses station-kit.js (loaded before this script, not edited).
+   Credits, per case, once a day:
+     2 for each right answer first time (1 after a wrong pick) in the primary survey,
+       next step, Hui question, rapid body survey, abnormal vitals, 12-lead and EWS
+     15 for the diagnosis first time (5 after a wrong pick)
+     20 for the daily goal (in progress.js)
+   ============================================================ */
+var CREDIT_KEYS=["pat","pathway","hui","rbs_q","abnormal","ecgq","ews"];
+function creditBase(key){
+  if(CREDIT_KEYS.indexOf(key)>=0 || /^(seq_|ps_|gcs_)/.test(key)) return 2;
+  return 0;
+}
+function today(){ var d=new Date(); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+/* which answers have already paid out today, per case, so repeating a case earns nothing new */
+function paidToday(){ var p=xGet("paid",null); if(!p||p.day!==today()) p={day:today(),c:{}}; return p; }
+function credit(key,tries){
+  if(!window.Station || !S) return;
+  var n=0, why;
+  if(key==="dx"){ n=tries===1?15:5; why="for your diagnosis"; }
+  else { var b=creditBase(key); if(!b) return; n=tries===1?b:1; }
+  var p=paidToday(), c=p.c[S.id]=p.c[S.id]||{};
+  if(c[key]) return;
+  c[key]=1; xSet("paid",p);
+  Station.earn(n,why);
+}
+
+function mountStation(container){
+  if(!window.Station) return;
+  var slot=el("div",{id:"stationSlot"}); container.appendChild(slot);
+  Station.mountHome(slot);
+}
+
+/* debrief: credits from this case, and a way into the station */
+function stationDebrief(){
+  if(!window.Station || !S) return;
+  var n=Station.roundCredits();
+  var box=el("div",{class:"stn-round"});
+  var coin='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#f6c90e" stroke="#b8860b" stroke-width="1.5"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#fff3b0" stroke-width="1.2"/></svg>';
+  var msg=n?"<b>+"+n+" credits</b> from this case.":"<b>No new credits</b> this time. Each case pays out once a day.";
+  box.innerHTML=coin+'<span>'+msg+'</span>';
+  var b=el("button",{class:"btn-ghost"},"Open your station"); b.onclick=function(){ Station.open(); };
+  box.appendChild(b);
+  var h=main.querySelector("h2"); if(h && h.nextSibling) main.insertBefore(box,h.nextSibling); else main.appendChild(box);
+}
+
+if(window.Station){
+  Station.init({
+    appId:"cad",
+    title:"Your station",
+    howText:"You get 2 credits for each answer you get right first time in the primary survey, next step, rapid body survey, Hui question and vital signs (1 if it takes another go), 15 for the diagnosis first time (5 after a wrong pick) and 20 for your daily goal. Each case pays out once a day.",
+    backPay:function(){
+      var r={}; try{ r=JSON.parse(localStorage.getItem("cadP_results"))||{}; }catch(e){}
+      return 10*Object.keys(r).filter(function(id){ return r[id] && r[id].dx; }).length;
+    }
+  });
+}
 
 RENDER.home();
 })();
