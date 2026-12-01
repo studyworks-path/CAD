@@ -1,11 +1,15 @@
 /*! Station kit: credits, shop and a dress-up paramedic with a vehicle, for Joey McGrath's study apps.
    Drop this file next to index.html and add  <script src="station-kit.js"></script>  before your own script.
    Then:  Station.init({ appId: "ecg", title: "Your station" });   Station.mountHome("#stationSlot");   Station.earn(3);
-   Paramedic only. Each appId keeps its own credits and gear in localStorage ("station.<appId>.v1"). */
+   Paramedic only. Each appId keeps its own credits and gear in localStorage ("station.<appId>.v1").
+   Optional init settings: name (function giving the student's first name, for the station sign), streak (function giving the
+   current daily streak, for the whiteboard), streakFreeze: true (sells streak freezes; spend one with Station.useStreakFreeze()),
+   badgeHow: { badge_first, badge_ten, badge_weak, badge_all } (how each badge is earned). Unlock a badge with Station.unlock(id).
+   Station.avatar(box) gives an SVG of the paramedic's head and shoulders in their current gear. */
 (function () {
 "use strict";
 const ST_HEAD = "data:image/webp;base64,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";
-const KIT_CSS = "#stkRoot { --stk-surface: var(--surface, #ffffff); --stk-ink: var(--ink, #1d1b24); --stk-muted: var(--muted, #6b6878); --stk-line: var(--line, #e3e0ea); --stk-paper: var(--paper, #f7f5fb); --stk-accent: var(--haem, #5b2ea6); --stk-gold: #e3b21b; --stk-ok: #1f7a4d; --stk-ok-bg: #e9f6ef; font-family: inherit; }\n.stk-home { --stk-surface: var(--surface, #ffffff); --stk-ink: var(--ink, #1d1b24); --stk-muted: var(--muted, #6b6878); --stk-line: var(--line, #e3e0ea); --stk-accent: var(--haem, #5b2ea6); --stk-gold: #e3b21b; }\n.stk-home .coin, #stkRoot .coin { width: 1.15em; height: 1.15em; flex: none; display: inline-block; vertical-align: -0.2em; }\n.stk-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 7px; border-radius: 999px; background: #fff7d6; border: 1.5px solid #e9c650; color: #3a2c05; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }\n.stk-home { display: block; overflow: hidden; border-radius: 18px; background: var(--stk-surface); border: 1.5px solid var(--stk-line); color: var(--stk-ink); }\n.stk-home button { font: inherit; cursor: pointer; }\n.stk-hscene { display: block; width: 100%; aspect-ratio: 2 / 1; padding: 0; margin: 0; border: 0; border-radius: 0; background: #dfe3ea; color-scheme: only light; }\n.stk-hscene[hidden] { display: none; }\n.stk-hscene svg { width: 100%; height: 100%; display: block; }\n.stk-hbar { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 6px; }\n.stk-hopen { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 4px 8px; border: 0; background: transparent; text-align: left; color: var(--stk-ink); }\n.stk-htitle { font-weight: 700; font-size: 1.05rem; }\n.stk-htitle::after { content: \" \\203A\"; color: var(--stk-accent); }\n.stk-hnote { font-size: 0.82rem; color: var(--stk-muted); line-height: 1.3; }\n.stk-home.collapsed .stk-hnote { display: none; }\n.stk-hhide { flex: none; padding: 6px 12px; font-size: 0.85rem; border-radius: 999px; border: 1.5px solid var(--stk-line); background: var(--stk-surface); color: var(--stk-ink); }\nhtml.stk-lock, html.stk-lock body { overflow: hidden; }\n.stk-overlay { position: fixed; inset: 0; z-index: 9000; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--stk-paper); color: var(--stk-ink); }\n.stk-overlay[hidden] { display: none; }\n.stk-overlay button { font: inherit; cursor: pointer; color: var(--stk-ink); }\n.stk-wrap { max-width: 760px; margin: 0 auto; padding: 14px 18px 40px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }\n.stk-overlay.buying .stk-wrap { padding-bottom: 190px; }\n.stk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n.stk-back { padding: 9px 14px; border-radius: 12px; border: 1.5px solid var(--stk-line); background: var(--stk-surface); font-weight: 700; }\n.stk-title { margin: 0; font-size: 1.5rem; line-height: 1.15; }\n.stk-stage { border-radius: 18px; overflow: hidden; border: 1.5px solid var(--stk-line); aspect-ratio: 5 / 3; background: #dfe3ea; color-scheme: only light; }\n.stk-stage svg { width: 100%; height: 100%; display: block; }\n.stk-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: var(--stk-surface); border: 1.5px solid var(--stk-line); }\n.stk-tab { padding: 9px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--stk-muted) !important; font-weight: 700; }\n.stk-tab[aria-selected=\"true\"] { background: var(--stk-accent); color: #fff !important; }\n.stk-slot { margin: 8px 0 0; display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }\n.stk-slot::after { content: \"\"; flex: 1; height: 1.5px; background: var(--stk-line); }\n.stk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }\n.stk-item { display: grid; gap: 3px; justify-items: center; align-content: start; padding: 8px 6px 9px; border-radius: 14px; background: var(--stk-surface); border: 1.5px solid var(--stk-line); text-align: center; font-weight: 400; }\n.stk-item:hover { border-color: var(--stk-accent); }\n.stk-pv { width: 100%; aspect-ratio: 1 / 1; display: grid; place-items: center; border-radius: 10px; background: #eef0f4; overflow: hidden; color-scheme: only light; }\n.stk-pv.full { aspect-ratio: 5 / 3; }\n.stk-pv svg { width: 100%; height: 100%; display: block; }\n.stk-pv svg * { animation: none !important; }\n.stk-name { font-size: 0.8rem; font-weight: 700; line-height: 1.2; }\n.stk-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 0.76rem; color: var(--stk-muted); font-variant-numeric: tabular-nums; }\n.stk-item.dear .stk-pv { opacity: 0.75; }\n.stk-item.owned .stk-tag { color: var(--stk-ok); }\n.stk-item.wearing { border-color: var(--stk-ok); background: var(--stk-ok-bg); }\n.stk-item.wearing .stk-tag { color: var(--stk-ok); font-weight: 700; }\n.stk-item.trying { border-color: var(--stk-gold); box-shadow: 0 0 0 2px var(--stk-gold); }\n.stk-how { border-radius: 14px; background: var(--stk-surface); border: 1.5px solid var(--stk-line); }\n.stk-how > summary { padding: 12px 14px; font-weight: 700; cursor: pointer; }\n.stk-how p { margin: 0; padding: 0 16px 12px; font-size: 0.88rem; color: var(--stk-muted); }\n.stk-buy { position: fixed; left: 50%; bottom: 12px; z-index: 9001; transform: translateX(-50%); width: min(724px, calc(100% - 24px)); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; align-items: center; padding: 10px; border-radius: 18px; background: var(--stk-surface); border: 2px solid var(--stk-gold); box-shadow: 0 14px 40px rgba(0, 0, 0, .25); }\n.stk-buy[hidden] { display: none; }\n.stk-bpv { grid-row: 1 / 3; height: 118px; max-width: 46vw; border-radius: 12px; overflow: hidden; display: block; color-scheme: only light; }\n.stk-bpv svg { width: 100%; height: 100%; display: block; }\n.stk-bname { margin: 0; font-weight: 700; font-size: 1.05rem; line-height: 1.2; }\n.stk-bprice { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 0.92rem; }\n.stk-bnote { margin: 2px 0 0; font-size: 0.8rem; color: var(--stk-muted); line-height: 1.3; }\n.stk-bact { display: flex; gap: 6px; flex-wrap: wrap; align-self: end; }\n.stk-bact button { padding: 9px 12px; font-size: 0.9rem; border-radius: 12px; border: 1.5px solid var(--stk-line); background: var(--stk-surface); font-weight: 700; }\n.stk-bact .stk-primary { flex: 1 1 auto; background: var(--stk-accent); border-color: var(--stk-accent); color: #fff !important; }\n.stk-bact button:disabled { opacity: 0.6; cursor: not-allowed; }\n.stk-pop { position: fixed; top: 14px; left: 50%; z-index: 9100; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px 6px 8px; border-radius: 999px; background: #fff7d1; color: #5b4204; border: 2px solid #e3b21b; font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; box-shadow: 0 8px 22px rgba(201, 154, 22, 0.35); pointer-events: none; opacity: 0; transform: translate(-50%, -16px); }\n.stk-pop .coin { width: 1.4em; height: 1.4em; }\n.stk-pop.show { animation: stkPop 1.5s cubic-bezier(.2,.9,.3,1.2) forwards; }\n@keyframes stkPop { 0% { opacity: 0; transform: translate(-50%, -16px) scale(.8); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 25% { transform: translate(-50%, 0) scale(1); } 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -10px); } }\n.stk-toast { position: fixed; left: 50%; top: 64px; z-index: 9200; transform: translate(-50%, -12px); max-width: min(520px, calc(100% - 32px)); padding: 11px 16px; border-radius: 14px; background: #1d1b24; color: #fff; font-size: 0.92rem; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }\n.stk-toast.show { opacity: 1; transform: translate(-50%, 0); }\n/* scene animation */\n.st-bob { animation: stBob 2.6s ease-in-out infinite; }\n@keyframes stBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }\n.st-lb.a { animation: stBlink 0.9s steps(1) infinite; }\n.st-lb.b { animation: stBlink 0.9s steps(1) -0.45s infinite; }\n@keyframes stBlink { 0% { opacity: 1; } 50% { opacity: 0.25; } }\n.st-glow { animation: stGlow 2s ease-in-out infinite; }\n@keyframes stGlow { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.95; } }\n.st-snow { animation: stSnow 6s linear infinite; }\n@keyframes stSnow { 0% { transform: translateY(-30px); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(90px); opacity: 0; } }\n.st-tail { transform-box: fill-box; transform-origin: 0% 100%; animation: stWag 0.8s ease-in-out infinite alternate; }\n@keyframes stWag { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }\n.st-cape { transform-box: fill-box; transform-origin: 50% 0%; animation: stCape 2.6s ease-in-out infinite; }\n@keyframes stCape { 0%, 100% { transform: skewX(0deg); } 50% { transform: skewX(-4deg); } }\n.st-flag { transform-box: fill-box; transform-origin: 0% 50%; animation: stWave 2.2s ease-in-out infinite; }\n@keyframes stWave { 0%, 100% { transform: skewY(0deg) scaleX(1); } 50% { transform: skewY(-3deg) scaleX(.96); } }\n.st-rotor { transform-box: fill-box; transform-origin: 50% 50%; animation: stRotor 0.28s linear infinite alternate; }\n@keyframes stRotor { from { transform: scaleX(1); } to { transform: scaleX(0.25); } }\n.st-trotor { transform-box: fill-box; transform-origin: 50% 50%; animation: stRotor 0.2s linear infinite alternate; }\n.st-prop { transform-box: fill-box; transform-origin: 50% 50%; animation: stProp 0.2s linear infinite alternate; }\n@keyframes stProp { from { transform: scaleY(1); } to { transform: scaleY(0.2); } }\n.st-fly { animation: stFly 3s ease-in-out infinite; }\n@keyframes stFly { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(3px, -4px); } }\n@media (prefers-reduced-motion: reduce) {\n  .st-bob, .st-lb, .st-glow, .st-snow, .st-tail, .st-cape, .st-flag, .st-rotor, .st-trotor, .st-prop, .st-fly { animation: none !important; }\n  .stk-pop.show { animation: none; opacity: 1; transform: translate(-50%, 0); }\n  .stk-toast { transition: none; }\n}\n";
+const KIT_CSS = "#stkRoot { --stk-surface: var(--surface, #ffffff); --stk-ink: var(--ink, #1d1b24); --stk-muted: var(--muted, #6b6878); --stk-line: var(--line, #e3e0ea); --stk-paper: var(--paper, #f7f5fb); --stk-accent: var(--haem, #5b2ea6); --stk-gold: #e3b21b; --stk-ok: #1f7a4d; --stk-ok-bg: #e9f6ef; font-family: inherit; }\n.stk-home { --stk-surface: var(--surface, #ffffff); --stk-ink: var(--ink, #1d1b24); --stk-muted: var(--muted, #6b6878); --stk-line: var(--line, #e3e0ea); --stk-accent: var(--haem, #5b2ea6); --stk-gold: #e3b21b; }\n.stk-home .coin, #stkRoot .coin { width: 1.15em; height: 1.15em; flex: none; display: inline-block; vertical-align: -0.2em; }\n.stk-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 7px; border-radius: 999px; background: #fff7d6; border: 1.5px solid #e9c650; color: #3a2c05; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }\n.stk-home { display: block; overflow: hidden; border-radius: 18px; background: var(--stk-surface); border: 1.5px solid var(--stk-line); color: var(--stk-ink); }\n.stk-home button { font: inherit; cursor: pointer; }\n.stk-hscene { display: block; width: 100%; aspect-ratio: 2 / 1; padding: 0; margin: 0; border: 0; border-radius: 0; background: #dfe3ea; color-scheme: only light; }\n.stk-hscene[hidden] { display: none; }\n.stk-hscene svg { width: 100%; height: 100%; display: block; }\n.stk-hbar { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 6px; }\n.stk-hopen { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 4px 8px; border: 0; background: transparent; text-align: left; color: var(--stk-ink); }\n.stk-htitle { font-weight: 700; font-size: 1.05rem; }\n.stk-htitle::after { content: \" \\203A\"; color: var(--stk-accent); }\n.stk-hnote { font-size: 0.82rem; color: var(--stk-muted); line-height: 1.3; }\n.stk-home.collapsed .stk-hnote { display: none; }\n.stk-hhide { flex: none; padding: 6px 12px; font-size: 0.85rem; border-radius: 999px; border: 1.5px solid var(--stk-line); background: var(--stk-surface); color: var(--stk-ink); }\nhtml.stk-lock, html.stk-lock body { overflow: hidden; }\n.stk-overlay { position: fixed; inset: 0; z-index: 9000; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--stk-paper); color: var(--stk-ink); }\n.stk-overlay[hidden] { display: none; }\n.stk-overlay button { font: inherit; cursor: pointer; color: var(--stk-ink); }\n.stk-wrap { max-width: 760px; margin: 0 auto; padding: 14px 18px 40px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }\n.stk-overlay.buying .stk-wrap { padding-bottom: 190px; }\n.stk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n.stk-back { padding: 9px 14px; border-radius: 12px; border: 1.5px solid var(--stk-line); background: var(--stk-surface); font-weight: 700; }\n.stk-title { margin: 0; font-size: 1.5rem; line-height: 1.15; }\n.stk-stage { border-radius: 18px; overflow: hidden; border: 1.5px solid var(--stk-line); aspect-ratio: 5 / 3; background: #dfe3ea; color-scheme: only light; }\n.stk-stage svg { width: 100%; height: 100%; display: block; }\n.stk-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: var(--stk-surface); border: 1.5px solid var(--stk-line); }\n.stk-tab { padding: 9px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--stk-muted) !important; font-weight: 700; }\n.stk-tab[aria-selected=\"true\"] { background: var(--stk-accent); color: #fff !important; }\n.stk-slot { margin: 8px 0 0; display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }\n.stk-slot::after { content: \"\"; flex: 1; height: 1.5px; background: var(--stk-line); }\n.stk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }\n.stk-item { display: grid; gap: 3px; justify-items: center; align-content: start; padding: 8px 6px 9px; border-radius: 14px; background: var(--stk-surface); border: 1.5px solid var(--stk-line); text-align: center; font-weight: 400; }\n.stk-item:hover { border-color: var(--stk-accent); }\n.stk-pv { width: 100%; aspect-ratio: 1 / 1; display: grid; place-items: center; border-radius: 10px; background: #eef0f4; overflow: hidden; color-scheme: only light; }\n.stk-pv.full { aspect-ratio: 5 / 3; }\n.stk-pv svg { width: 100%; height: 100%; display: block; }\n.stk-pv svg * { animation: none !important; }\n.stk-name { font-size: 0.8rem; font-weight: 700; line-height: 1.2; }\n.stk-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 0.76rem; color: var(--stk-muted); font-variant-numeric: tabular-nums; }\n.stk-item.dear .stk-pv { opacity: 0.75; }\n.stk-item.owned .stk-tag { color: var(--stk-ok); }\n.stk-item.wearing { border-color: var(--stk-ok); background: var(--stk-ok-bg); }\n.stk-item.wearing .stk-tag { color: var(--stk-ok); font-weight: 700; }\n.stk-item.trying { border-color: var(--stk-gold); box-shadow: 0 0 0 2px var(--stk-gold); }\n.stk-how { border-radius: 14px; background: var(--stk-surface); border: 1.5px solid var(--stk-line); }\n.stk-how > summary { padding: 12px 14px; font-weight: 700; cursor: pointer; }\n.stk-how p { margin: 0; padding: 0 16px 12px; font-size: 0.88rem; color: var(--stk-muted); }\n.stk-buy { position: fixed; left: 50%; bottom: 12px; z-index: 9001; transform: translateX(-50%); width: min(724px, calc(100% - 24px)); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; align-items: center; padding: 10px; border-radius: 18px; background: var(--stk-surface); border: 2px solid var(--stk-gold); box-shadow: 0 14px 40px rgba(0, 0, 0, .25); }\n.stk-buy[hidden] { display: none; }\n.stk-bpv { grid-row: 1 / 3; height: 118px; max-width: 46vw; border-radius: 12px; overflow: hidden; display: block; color-scheme: only light; }\n.stk-bpv svg { width: 100%; height: 100%; display: block; }\n.stk-bname { margin: 0; font-weight: 700; font-size: 1.05rem; line-height: 1.2; }\n.stk-bprice { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 0.92rem; }\n.stk-bnote { margin: 2px 0 0; font-size: 0.8rem; color: var(--stk-muted); line-height: 1.3; }\n.stk-bact { display: flex; gap: 6px; flex-wrap: wrap; align-self: end; }\n.stk-bact button { padding: 9px 12px; font-size: 0.9rem; border-radius: 12px; border: 1.5px solid var(--stk-line); background: var(--stk-surface); font-weight: 700; }\n.stk-bact .stk-primary { flex: 1 1 auto; background: var(--stk-accent); border-color: var(--stk-accent); color: #fff !important; }\n.stk-bact button:disabled { opacity: 0.6; cursor: not-allowed; }\n.stk-pop { position: fixed; top: 14px; left: 50%; z-index: 9100; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px 6px 8px; border-radius: 999px; background: #fff7d1; color: #5b4204; border: 2px solid #e3b21b; font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; box-shadow: 0 8px 22px rgba(201, 154, 22, 0.35); pointer-events: none; opacity: 0; transform: translate(-50%, -16px); }\n.stk-pop .coin { width: 1.4em; height: 1.4em; }\n.stk-pop.show { animation: stkPop 1.5s cubic-bezier(.2,.9,.3,1.2) forwards; }\n@keyframes stkPop { 0% { opacity: 0; transform: translate(-50%, -16px) scale(.8); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 25% { transform: translate(-50%, 0) scale(1); } 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -10px); } }\n.stk-toast { position: fixed; left: 50%; top: 64px; z-index: 9200; transform: translate(-50%, -12px); max-width: min(520px, calc(100% - 32px)); padding: 11px 16px; border-radius: 14px; background: #1d1b24; color: #fff; font-size: 0.92rem; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }\n.stk-toast.show { opacity: 1; transform: translate(-50%, 0); }\n/* scene animation */\n.st-bob { animation: stBob 2.6s ease-in-out infinite; }\n@keyframes stBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }\n.st-lb.a { animation: stBlink 0.9s steps(1) infinite; }\n.st-lb.b { animation: stBlink 0.9s steps(1) -0.45s infinite; }\n@keyframes stBlink { 0% { opacity: 1; } 50% { opacity: 0.25; } }\n.st-glow { animation: stGlow 2s ease-in-out infinite; }\n@keyframes stGlow { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.95; } }\n.st-snow { animation: stSnow 6s linear infinite; }\n@keyframes stSnow { 0% { transform: translateY(-30px); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(90px); opacity: 0; } }\n.st-tail { transform-box: fill-box; transform-origin: 0% 100%; animation: stWag 0.8s ease-in-out infinite alternate; }\n@keyframes stWag { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }\n.st-cape { transform-box: fill-box; transform-origin: 50% 0%; animation: stCape 2.6s ease-in-out infinite; }\n@keyframes stCape { 0%, 100% { transform: skewX(0deg); } 50% { transform: skewX(-4deg); } }\n.st-flag { transform-box: fill-box; transform-origin: 0% 50%; animation: stWave 2.2s ease-in-out infinite; }\n@keyframes stWave { 0%, 100% { transform: skewY(0deg) scaleX(1); } 50% { transform: skewY(-3deg) scaleX(.96); } }\n.st-rotor { transform-box: fill-box; transform-origin: 50% 50%; animation: stRotor 0.28s linear infinite alternate; }\n@keyframes stRotor { from { transform: scaleX(1); } to { transform: scaleX(0.25); } }\n.st-trotor { transform-box: fill-box; transform-origin: 50% 50%; animation: stRotor 0.2s linear infinite alternate; }\n.st-prop { transform-box: fill-box; transform-origin: 50% 50%; animation: stProp 0.2s linear infinite alternate; }\n@keyframes stProp { from { transform: scaleY(1); } to { transform: scaleY(0.2); } }\n.st-fly { animation: stFly 3s ease-in-out infinite; }\n@keyframes stFly { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(3px, -4px); } }\n.st-rain { animation: stRain .7s linear infinite; }\n@keyframes stRain { from { transform: translate(4px, -26px); } to { transform: translate(-4px, 26px); } }\n.stk-hrank { font-size: 0.8rem; font-weight: 800; line-height: 1.2; }\n.stk-rank { display: inline-block; margin: -4px 0 0; padding: 3px 12px; border-radius: 999px; color: #fff; font-weight: 800; font-size: 0.88rem; }\n.stk-note { margin: 4px 0 0; font-size: 0.86rem; color: var(--stk-muted); }\n.stk-plate { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 0.9rem; }\n.stk-plate input { font: inherit; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; width: 9ch; padding: 6px 8px; border-radius: 8px; border: 2px solid #222; background: #fff; color: #111; }\n.stk-item.locked .stk-pv { filter: grayscale(1); opacity: .55; }\n.stk-stage { cursor: pointer; }\n@media (prefers-reduced-motion: reduce) {\n  .st-rain, .st-bob, .st-lb, .st-glow, .st-snow, .st-tail, .st-cape, .st-flag, .st-rotor, .st-trotor, .st-prop, .st-fly { animation: none !important; }\n  .stk-pop.show { animation: none; opacity: 1; transform: translate(-50%, 0); }\n  .stk-toast { transition: none; }\n}\n";
 /* ---------- station art: the paramedic, the ambulance and the scene ----------
    Everything is drawn as SVG strings. The paramedic is drawn in its own box (0-200 wide,
    about 440 tall, head at the top) and the scene is 400 x 240 with the ground at y 222. */
@@ -235,7 +239,7 @@ ST_ITEMS.push(
   { id: "cat", slot: "buddy", name: "Station cat", price: 300 }
 );
 
-/* ---------- taonga, korowai and flags ---------- */
+/* ---------- taonga and flags ---------- */
 function stStar(cx, cy, r, fill, n, inner, rot) {
   n = n || 5; inner = inner || 0.42;
   let d = "";
@@ -248,17 +252,7 @@ function stStar(cx, cy, r, fill, n, inner, rot) {
 const PNM = "url(#stPounamu)";
 const CORD = '<path d="M82 202 Q86 236 100 250 Q114 236 118 202" stroke="#3b2416" stroke-width="2.5" fill="none"/>';
 
-/* korowai: the back hangs behind the body, the front drapes over the shoulders and arms */
-/* korowai: one layer, draped over the shoulders and hanging to just above the boots */
-const KOROWAI_BACK = "";
-const KOROWAI_FRONT = '<path d="M76 200 Q60 200 46 210 Q30 222 26 250 L20 382 L82 384 Z" fill="url(#stKorowai)"/><path d="M124 200 Q140 200 154 210 Q170 222 174 250 L180 382 L118 384 Z" fill="url(#stKorowai)"/>' +
-  '<path d="M20 370 L82 372 L82 384 L20 382 Z M180 370 L118 372 L118 384 L180 382 Z" fill="url(#stTaniko)"/>' +
-  '<path d="M76 200 L82 384 M124 200 L118 384" stroke="#1a1208" stroke-width="2" fill="none"/>' +
-  '<path d="M26 383 V392 M36 383 V393 M46 383 V393 M58 384 V393 M70 384 V392 M130 384 V392 M142 384 V393 M154 383 V393 M164 383 V393 M174 383 V392" stroke="#1a1208" stroke-width="2.2" stroke-linecap="round"/>' +
-  '<path d="M74 206 Q100 220 126 206" stroke="#7a1f14" stroke-width="3" fill="none"/>';
-
 ST_ITEMS.push(
-  { id: "korowai", slot: "back", name: "Korowai", price: 500, svg: KOROWAI_BACK, front: KOROWAI_FRONT },
   { id: "heimatau", slot: "taonga", name: "Pounamu hei matau", price: 200, svg: CORD + '<path d="M100 248 Q86 250 86 266 Q86 286 104 288 Q116 288 118 276 L112 274 Q110 282 103 281 Q94 280 95 266 Q96 256 104 255 Z" fill="' + PNM + '" stroke="#1d5a35" stroke-width="1.5"/><circle cx="100" cy="252" r="2.2" fill="#3b2416"/><path d="M90 262 Q90 272 96 278" stroke="#c9f0d6" stroke-width="1.5" fill="none" opacity=".7"/>' },
   { id: "toki", slot: "taonga", name: "Pounamu toki", price: 200, svg: CORD + '<path d="M94 248 H106 L110 290 Q100 296 90 290 Z" fill="' + PNM + '" stroke="#1d5a35" stroke-width="1.5"/><circle cx="100" cy="254" r="2.2" fill="#3b2416"/><path d="M96 262 L95 286" stroke="#c9f0d6" stroke-width="1.5" opacity=".7"/>' },
   { id: "koru", slot: "taonga", name: "Pounamu koru", price: 200, svg: CORD + '<path d="M100 250 C118 252 122 274 108 282 C96 289 86 278 92 268 C96 262 106 264 105 271 C104 275 99 274 100 271" fill="none" stroke="' + PNM + '" stroke-width="7" stroke-linecap="round"/><path d="M100 250 C118 252 122 274 108 282 C96 289 86 278 92 268" fill="none" stroke="#c9f0d6" stroke-width="1.4" opacity=".6"/>' },
@@ -452,11 +446,541 @@ function stBird(id) {
   return '<g transform="translate(' + (at[0] + at[3]) + ' ' + at[1] + ') scale(' + at[2] + ') translate(' + (-at[0]) + ' ' + (-at[1]) + ')">' + it.art + '</g>';
 }
 
+/* ================= more gear (December 2026) ================= */
+// new slots, placed in the shop order below
+Object.assign(ST_SLOTS, {
+  face: { label: "Face", tab: "para" },
+  ears: { label: "Earrings", tab: "para" },
+  teeth: { label: "Smile", tab: "para" },
+  badge: { label: "Badges", tab: "para" },
+  horn: { label: "Horn", tab: "amb", need: true },
+  sky: { label: "Weather and time of day", tab: "scene" },
+  sdoor: { label: "Garage door", tab: "station" },
+  ssign: { label: "Station sign", tab: "station" },
+  sboard: { label: "Whiteboard", tab: "station" },
+  scab: { label: "Trophy cabinet", tab: "station" },
+  scoffee: { label: "Kitchen", tab: "station" },
+  slounge: { label: "Lounge", tab: "station" },
+  title: { label: "Your title", tab: "station" },
+  freeze: { label: "Streak freeze", tab: "station" }
+});
+["hair", "hat", "eyes", "mask", "face", "ears", "teeth", "top", "legs", "feet", "laces", "neck", "taonga", "badge", "hand", "music", "gloves", "back",
+ "vehicle", "livery", "lights", "wheels", "decal", "roof", "glow", "flag", "horn",
+ "bg", "sky", "buddy", "bird",
+ "ssign", "sdoor", "sboard", "scab", "scoffee", "slounge", "title", "freeze"].forEach(k => {
+  if (!ST_SLOTS[k]) return;
+  const v = ST_SLOTS[k]; delete ST_SLOTS[k]; ST_SLOTS[k] = v;
+});
+Object.keys(ST_SLOTS).forEach(k => { if (ST_SLOTS[k].tab === "theatre") { const v = ST_SLOTS[k]; delete ST_SLOTS[k]; ST_SLOTS[k] = v; } });
+
+/* ---------- the paramedic ---------- */
+const LEI = [[78, 204], [75, 218], [77, 232], [83, 245], [91, 255], [100, 260], [109, 255], [117, 245], [123, 232], [125, 218], [122, 204]];
+function badgePin(fill, ring, inner) { return '<g transform="translate(130 246)"><path d="M-7 10 L-11 26 L-3 22 L0 28 L3 22 L11 26 L7 10 Z" fill="#2f7fd8"/><circle r="14" fill="' + fill + '" stroke="' + ring + '" stroke-width="2.5"/>' + inner + '</g>'; }
+const CHEEKBAND = (x, y, r) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')">' + RAINBOW6.map((c, i) => '<rect x="-12" y="' + (i * 3.4 - 10) + '" width="24" height="3.6" rx="1.4" fill="' + c + '"/>').join("") + '</g>';
+function sparkle(x, y, r, c) { return '<path d="M' + x + ' ' + (y - r) + ' Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + ' Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + ' Z" fill="' + c + '"/>'; }
+
+ST_ITEMS.push(
+  /* hats */
+  { id: "hardhat", slot: "hat", name: "Hard hat", price: 120, svg: '<path d="M34 52 Q34 -14 100 -16 Q166 -14 166 52 Z" fill="#f6c90e"/><path d="M100 -16 V46 M76 -10 Q71 20 74 48 M124 -10 Q129 20 126 48" stroke="#d9a514" stroke-width="5" fill="none"/><path d="M20 50 H180 Q184 61 172 63 H28 Q16 61 20 50 Z" fill="#e6b800"/><rect x="85" y="14" width="30" height="16" rx="3" fill="#fff" opacity=".9"/><path d="M93 22 h14 M100 16 v12" stroke="#1f7a4d" stroke-width="3.4"/>' },
+  { id: "bushhat", slot: "hat", name: "Bush hat", price: 100, svg: '<path d="M52 44 Q50 -14 100 -16 Q150 -14 148 44 Z" fill="#6b5a3e"/><path d="M52 28 Q100 20 148 28 L149 42 Q100 34 51 42 Z" fill="#3a2f22"/><path d="M6 54 Q18 36 52 40 Q100 33 148 40 Q182 36 194 54 Q178 64 148 57 Q100 50 52 57 Q22 64 6 54 Z" fill="#5a4a32"/><path d="M100 -16 Q95 2 100 18" stroke="#56482f" stroke-width="3" fill="none"/>' },
+  { id: "tinfoil", slot: "hat", name: "Tinfoil hat", price: 60, svg: '<path d="M38 54 L68 -4 L86 6 L100 -50 L114 6 L132 -6 L162 54 Z" fill="url(#stChrome)" stroke="#8a929c" stroke-width="2" stroke-linejoin="round"/><path d="M56 34 L78 22 L96 38 L112 20 L130 34 L148 28 M68 -4 L84 24 M132 -6 L118 26 M100 -50 L100 6" stroke="#9aa3ad" stroke-width="2" fill="none"/><path d="M80 10 L92 -12" stroke="#fff" stroke-width="3" opacity=".7" stroke-linecap="round"/>' },
+  { id: "chef", slot: "hat", name: "Chef's hat", price: 100, svg: '<path d="M46 54 L50 16 H150 L154 54 Z" fill="#fff" stroke="#d6dbe2" stroke-width="2"/><path d="M48 22 Q18 -6 50 -30 Q60 -60 92 -46 Q106 -72 132 -50 Q170 -50 160 -18 Q182 4 152 22 Z" fill="#fff" stroke="#d6dbe2" stroke-width="2.5"/><path d="M76 -8 Q80 6 78 18 M104 -14 Q106 4 104 18 M130 -8 Q128 6 130 18" stroke="#e3e7ec" stroke-width="2.5" fill="none"/>' },
+  { id: "gradcap", slot: "hat", name: "Graduation cap", price: 300, svg: '<path d="M42 52 Q42 16 100 12 Q158 16 158 52 Z" fill="#1d1d24"/><path d="M100 -24 L190 6 L100 34 L10 6 Z" fill="#2a2a33" stroke="#111" stroke-width="2"/><circle cx="100" cy="5" r="4.5" fill="#d9a514"/><path d="M100 5 Q150 9 166 20 L168 52" stroke="#d9a514" stroke-width="3" fill="none"/><path d="M162 50 h12 l-2 18 h-8 z" fill="#f6c90e"/>' },
+  { id: "bikehelmet", slot: "hat", name: "Bike helmet", price: 120, svg: '<path d="M38 60 Q44 130 92 168 M162 60 Q156 130 108 168" stroke="#2b2b33" stroke-width="2.5" fill="none"/><path d="M28 60 Q24 -12 100 -16 Q176 -12 172 60 Q100 42 28 60 Z" fill="#2f7fd8"/><path d="M54 4 Q76 -10 92 -11 L88 18 Z M108 -11 Q124 -10 146 4 L112 18 Z" fill="#14305e"/><path d="M40 32 Q100 12 160 32" stroke="#fff" stroke-width="4" fill="none"/><path d="M170 50 Q186 54 188 62 Q176 64 168 60 Z" fill="#14305e"/>' },
+  /* face paint and moustaches */
+  { id: "cheekstripe", slot: "face", name: "Rainbow cheek stripes", price: 60, svg: CHEEKBAND(62, 124, -18) + CHEEKBAND(138, 124, 18) },
+  { id: "glitter", slot: "face", name: "Glitter", price: 60, svg: sparkle(58, 106, 6, "#f6c90e") + sparkle(68, 120, 4, "#ff5fa2") + sparkle(52, 122, 3, "#38c6f4") + sparkle(142, 106, 6, "#f6c90e") + sparkle(132, 120, 4, "#ff5fa2") + sparkle(148, 122, 3, "#38c6f4") + sparkle(62, 96, 2.5, "#fff") + sparkle(138, 96, 2.5, "#fff") },
+  { id: "zinc", slot: "face", name: "Sunscreen nose", price: 40, svg: '<path d="M91 100 Q100 94 109 100 L113 126 Q100 133 87 126 Z" fill="#fff" opacity=".96"/><path d="M60 118 l12 -2 M128 116 l12 2" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/>' },
+  { id: "handlebar", slot: "face", name: "Handlebar moustache", price: 80, svg: '<path transform="translate(0 -5)" d="M100 138 Q86 128 72 134 Q60 139 57 128 Q53 142 70 145 Q86 147 100 142 Q114 147 130 145 Q147 142 143 128 Q140 139 128 134 Q114 128 100 138 Z" fill="#3a2a20"/>' },
+  { id: "walrus", slot: "face", name: "Walrus moustache", price: 80, svg: '<path d="M68 132 Q100 118 132 132 Q140 152 129 160 Q119 148 100 150 Q81 148 71 160 Q60 152 68 132 Z" fill="#6b5a4a"/><path d="M80 138 L78 154 M90 136 L89 150 M110 136 L111 150 M120 138 L122 154" stroke="#4e4134" stroke-width="2" stroke-linecap="round"/>' },
+  /* earrings hang from the lobes at about (30, 140) and (169, 139) */
+  { id: "studs", slot: "ears", name: "Silver studs", price: 40, svg: '<circle cx="30" cy="139" r="3.6" fill="url(#stChrome)" stroke="#6f7884" stroke-width="1"/><circle cx="169" cy="138" r="3.6" fill="url(#stChrome)" stroke="#6f7884" stroke-width="1"/>' },
+  { id: "diamonds", slot: "ears", name: "Diamond studs", price: 200, svg: () => [[30, 139], [169, 138]].map(([x, y]) => stStar(x, y, 6, "#e8fbff", 4, 0.38, -90) + '<circle cx="' + x + '" cy="' + y + '" r="2.6" fill="#bff3ff" stroke="#7fd3ff" stroke-width="1"/>').join("") },
+  { id: "hoops", slot: "ears", name: "Gold hoops", price: 120, svg: '<circle cx="29" cy="150" r="11" fill="none" stroke="url(#stGold)" stroke-width="3.4"/><circle cx="170" cy="149" r="11" fill="none" stroke="url(#stGold)" stroke-width="3.4"/>' },
+  { id: "raindrops", slot: "ears", name: "Rainbow drops", price: 100, svg: () => [[30, 139], [169, 138]].map(([x, y]) => '<path d="M' + x + ' ' + y + ' V' + (y + 8) + '" stroke="#b9c2cc" stroke-width="1.6"/><path d="M' + x + ' ' + (y + 8) + ' Q' + (x + 7) + ' ' + (y + 18) + ' ' + x + ' ' + (y + 24) + ' Q' + (x - 7) + ' ' + (y + 18) + ' ' + x + ' ' + (y + 8) + ' Z" fill="url(#stRainbowH)" stroke="#8a4bd0" stroke-width="1"/>').join("") },
+  /* the smile: upper teeth sit at about x 76-126, y 142-149 */
+  { id: "goldtooth", slot: "teeth", name: "Gold tooth", price: 150, crop: "74 114 56 56", svg: '<path d="M107.5 142.6 H116.5 V147.8 Q112 150.6 107.5 147.8 Z" fill="url(#stGold)" stroke="#a87a0a" stroke-width=".8"/><path d="M109.4 143.8 V147" stroke="#fff8c8" stroke-width="1.3" stroke-linecap="round"/>' },
+  /* tops */
+  { id: "bushshirt", slot: "top", name: "Bush shirt", price: 150, svg: stSleeves("url(#stCheck)", true, 32) + '<path d="M38 286 L35 294 M162 286 L165 294" stroke="#1d1d24" stroke-width="12"/>' + stTorso("url(#stCheck)", '<path d="M80 198 L100 226 L120 198 L112 194 L100 210 L88 194 Z" fill="#1d1d24"/><path d="M100 226 V322" stroke="#1d1d24" stroke-width="3"/><g fill="#1d1d24"><circle cx="100" cy="246" r="3"/><circle cx="100" cy="270" r="3"/><circle cx="100" cy="294" r="3"/></g><rect x="56" y="236" width="28" height="22" rx="3" fill="url(#stCheck)" stroke="#1d1d24" stroke-width="2.5"/>') },
+  { id: "wetsuit", slot: "top", name: "Wetsuit", price: 200, svg: stSleeves("#17171c", true, 30) + '<path d="M37 284 L35 292 M163 284 L165 292" stroke="#2f7fd8" stroke-width="10"/>' + stTorso("#17171c", '<path d="M50 210 L74 198 Q100 208 126 198 L150 210 L154 236 Q100 226 46 236 Z" fill="#2f7fd8"/><path d="M76 199 Q100 210 124 199" stroke="#2f7fd8" stroke-width="6" fill="none"/><path d="M100 206 V300" stroke="#3a3a44" stroke-width="3"/><rect x="96" y="296" width="8" height="10" rx="2" fill="#b9bfc6"/>') },
+  { id: "footy", slot: "top", name: "Football top", price: 150, svg: stSleeves("#f7f7f4") + '<path d="M46 256 L44 264 M154 256 L156 264" stroke="#1d1d24" stroke-width="30" stroke-linecap="round"/>' + stTorso("#f7f7f4", '<path d="M76 199 Q100 216 124 199" stroke="#1d1d24" stroke-width="6" fill="none"/><text x="100" y="296" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="56" fill="#1d1d24">10</text><path d="M42 232 L46 322 M158 232 L154 322" stroke="#1d1d24" stroke-width="5"/>') },
+  { id: "matariki", slot: "top", name: "Matariki jumper", price: 180, svg: () => {
+      let stars = "";
+      [[86, 262, 7], [100, 252, 6], [113, 260, 7], [94, 276, 5], [108, 276, 6], [120, 274, 4.5], [80, 280, 4], [100, 290, 5], [116, 290, 4]].forEach(([x, y, r]) => { stars += stStar(x, y, r, "#fff6a8"); });
+      return stSleeves("#1c2a5c", true, 32) + '<path d="M38 286 L35 294 M162 286 L165 294" stroke="#fff" stroke-width="10"/>' + stTorso("#1c2a5c", '<path d="M42 232 L54 222 L66 232 L78 222 L90 232 L102 222 L114 232 L126 222 L138 232 L150 222 L158 230" stroke="#fff" stroke-width="5" fill="none"/><path d="M44 312 L56 302 L68 312 L80 302 L92 312 L104 302 L116 312 L128 302 L140 312 L152 302 L156 308" stroke="#8a62d9" stroke-width="5" fill="none"/>' + CREW + stars);
+    } },
+  { id: "labcoat", slot: "top", name: "Lab coat", price: 120, svg: stSleeves("#fbfbf8", true, 34) + '<path d="M36 284 L34 294 M164 284 L166 294" stroke="#e3e7ec" stroke-width="12"/>' + stTorso("#8ec1e8", vNeck()) + '<path d="M74 198 L94 252 L98 386 L34 386 L39 236 Q37 220 46 210 Z" fill="#fbfbf8" stroke="#d6dbe2" stroke-width="2"/><path d="M126 198 L106 252 L102 386 L166 386 L161 236 Q163 220 154 210 Z" fill="#fbfbf8" stroke="#d6dbe2" stroke-width="2"/><path d="M74 198 L86 240 L76 236 Z M126 198 L114 240 L124 236 Z" fill="#e3e7ec"/><rect x="122" y="276" width="26" height="28" rx="2" fill="none" stroke="#d6dbe2" stroke-width="2"/><rect x="128" y="266" width="5" height="18" rx="2" fill="#2557d6"/><rect x="136" y="268" width="5" height="16" rx="2" fill="#e03a2f"/>' },
+  { id: "flightsuit", slot: "top", name: "Flight suit", price: 300, svg: stSleeves("#2b3a55", true, 32) + '<path d="M38 286 L35 294 M162 286 L165 294" stroke="#1f2a40" stroke-width="12"/>' + stTorso("#2b3a55", '<path d="M82 198 L100 220 L118 198" stroke="#1f2a40" stroke-width="5" fill="none"/><path d="M100 220 V322" stroke="#b9bfc6" stroke-width="3"/><rect x="58" y="238" width="32" height="12" rx="2" fill="#1f2a40"/><text x="74" y="247" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="7" fill="#fff">MEDIC</text><g transform="translate(126 244)"><circle r="12" fill="#e03a2f"/><path d="M0 -7 V7 M-6 -3.5 L6 3.5 M6 -3.5 L-6 3.5" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g><rect x="58" y="270" width="26" height="22" rx="3" fill="#24324b"/><rect x="116" y="270" width="26" height="22" rx="3" fill="#24324b"/>') },
+  /* in hand */
+  { id: "oxygen", slot: "hand", name: "Oxygen cylinder", price: 80, svg: '<g transform="rotate(-8 167 306)"><rect x="153" y="270" width="28" height="100" rx="11" fill="#2a2a30"/><path d="M153 292 V281 Q153 270 167 270 Q181 270 181 281 V292 Z" fill="#f4f4f0"/><rect x="161" y="254" width="12" height="18" rx="2" fill="#9aa0a8"/><circle cx="181" cy="260" r="6" fill="#c7ccd2" stroke="#8a9099" stroke-width="1.5"/><rect x="157" y="318" width="20" height="26" rx="2" fill="#fff" opacity=".85"/><path d="M160 326 h14 M160 334 h10" stroke="#2a2a30" stroke-width="2"/></g>' },
+  { id: "bvm", slot: "hand", name: "Bag-valve-mask", price: 80, svg: '<g transform="rotate(-20 167 306)"><ellipse cx="167" cy="276" rx="16" ry="30" fill="#f2a33a" stroke="#c97c16" stroke-width="2"/><rect x="161" y="240" width="12" height="10" rx="2" fill="#5b8fd8"/><path d="M151 236 Q167 220 183 236 L178 244 H156 Z" fill="#cfe6f7" stroke="#6aa3d4" stroke-width="2"/><rect x="160" y="304" width="14" height="24" rx="3" fill="#5b8fd8"/></g>' },
+  { id: "splint", slot: "hand", name: "Splint", price: 60, svg: '<g transform="rotate(-25 167 306)"><rect x="159" y="222" width="17" height="124" rx="4" fill="#f39a1e" stroke="#c97c16" stroke-width="2"/><path d="M167.5 228 V340" stroke="#2f7fd8" stroke-width="4" stroke-dasharray="10 8"/></g>' },
+  { id: "tea", slot: "hand", name: "Cup of tea", price: 40, svg: '<path d="M182 288 Q195 290 193 302 Q191 313 182 311" stroke="#c9c9d3" stroke-width="4.5" fill="none"/><path d="M151 280 H183 V316 Q183 325 174 325 H160 Q151 325 151 316 Z" fill="#fbfbf8" stroke="#c9c9d3" stroke-width="2"/><path d="M160 272 q-4 -8 2 -14 M172 272 q-4 -8 2 -14" stroke="#c9c9d3" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M160 280 V292" stroke="#c49a6c" stroke-width="1.6"/><rect x="155" y="291" width="10" height="11" rx="1" fill="#f6c90e"/>' },
+  { id: "pie", slot: "hand", name: "Pie from the dairy", price: 50, svg: '<path d="M140 292 Q142 306 152 312 H184 Q194 306 196 292 Z" fill="#c4873e"/><ellipse cx="168" cy="291" rx="28" ry="10" fill="#d9a35a"/><path d="M144 289 Q168 276 192 289" stroke="#b5762e" stroke-width="3" fill="none"/><path d="M158 287 l4 -3 M168 284 v-4 M178 287 l-4 -3" stroke="#8a5320" stroke-width="2"/><path d="M152 270 q-4 -8 2 -13 M184 270 q-4 -8 2 -13" stroke="#e3e7ec" stroke-width="2.5" fill="none" stroke-linecap="round"/>' },
+  { id: "fishing", slot: "hand", name: "Fishing rod", price: 150, svg: '<path d="M170 314 L226 158" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/><path d="M226 158 Q236 230 230 300" stroke="#cfd6d9" stroke-width="1.3" fill="none"/><circle cx="160" cy="300" r="9" fill="#9aa0a8" stroke="#5b6068" stroke-width="2"/><g transform="translate(230 312) rotate(80)"><ellipse rx="13" ry="6" fill="#4a9fd8"/><path d="M11 0 L20 -6 V6 Z" fill="#4a9fd8"/><circle cx="-7" cy="-1.5" r="1.6" fill="#111"/></g>' },
+  { id: "hangi", slot: "hand", name: "Hāngī basket", price: 120, svg: '<path d="M134 290 Q168 258 202 290" stroke="#7a7f88" stroke-width="3" fill="none"/><path d="M140 290 Q148 272 164 282 Q174 266 194 288 Z" fill="url(#stChrome)" stroke="#8a929c" stroke-width="1.2"/><ellipse cx="160" cy="288" rx="10" ry="5" fill="#c97c3a"/><ellipse cx="180" cy="287" rx="8" ry="5" fill="#e6c08a"/><path d="M134 290 H202 L196 326 H140 Z" fill="rgba(120,125,135,.12)" stroke="#7a7f88" stroke-width="3"/><path d="M146 290 L148 326 M158 290 V326 M170 290 V326 M182 290 V326 M194 290 L192 326 M136 302 H200 M138 314 H198" stroke="#9aa0a8" stroke-width="1.6"/>' },
+  { id: "rugbyball", slot: "hand", name: "Rugby ball", price: 80, svg: '<g transform="rotate(-30 170 296)"><ellipse cx="170" cy="296" rx="31" ry="19" fill="#f4f1e8" stroke="#c9c2ae" stroke-width="2"/><path d="M142 290 Q170 280 198 290" stroke="#2557d6" stroke-width="4" fill="none"/><path d="M142 302 Q170 312 198 302" stroke="#e03a2f" stroke-width="4" fill="none"/><path d="M164 292 v8 M170 292 v8 M176 292 v8" stroke="#8a7f66" stroke-width="2"/></g>' },
+  { id: "selfie", slot: "hand", name: "Selfie stick", price: 100, svg: '<path d="M170 312 L212 196" stroke="#2b2b33" stroke-width="5" stroke-linecap="round"/><g transform="rotate(20 214 184)"><rect x="199" y="158" width="30" height="52" rx="5" fill="#1d1d24"/><rect x="203" y="164" width="22" height="40" rx="3" fill="#7cc8ff"/><circle cx="214" cy="178" r="6" fill="#f1b08f"/><path d="M206 204 Q214 190 222 204 Z" fill="#1d1d24"/></g>' },
+  /* neck */
+  { id: "sharktooth", slot: "neck", name: "Shark tooth necklace", price: 100, svg: CORD + '<rect x="92" y="244" width="16" height="7" rx="2" fill="#3b2416"/><path d="M91 250 L109 250 L100 282 Z" fill="#fbf6e6" stroke="#c9bfa0" stroke-width="1.5"/><path d="M94 254 L100 274" stroke="#e8dfc4" stroke-width="2"/>' },
+  { id: "whistle", slot: "neck", name: "Whistle", price: 40, svg: '<path d="M82 200 L96 262 M118 200 L104 262" stroke="#e8423f" stroke-width="4" stroke-linecap="round"/><path d="M90 262 H114 Q123 262 123 273 Q123 284 112 284 H97 Q88 284 88 273 Z" fill="url(#stChrome)" stroke="#6f7884" stroke-width="1.5"/><rect x="84" y="262" width="12" height="8" fill="#b9c2cc" stroke="#6f7884" stroke-width="1"/><circle cx="108" cy="274" r="4" fill="#6f7884"/>' },
+  { id: "lei", slot: "neck", name: "Lei", price: 80, svg: () => LEI.map(([x, y], i) => { const c = ["#ff5fa2", "#ffd23f", "#fff", "#f39a1e"][i % 4]; return '<g transform="translate(' + x + ' ' + y + ')"><circle r="7.5" fill="' + c + '"/><circle cx="-4" cy="-3" r="3.4" fill="' + c + '" stroke="rgba(0,0,0,.12)"/><circle cx="4" cy="-3" r="3.4" fill="' + c + '" stroke="rgba(0,0,0,.12)"/><circle r="2.4" fill="#e8b80a"/></g>'; }).join("") },
+  { id: "headphones", slot: "neck", name: "Headphones", price: 120, svg: '<path d="M64 208 Q100 238 136 208" stroke="#2b2b33" stroke-width="7" fill="none"/><rect x="50" y="194" width="24" height="32" rx="10" fill="#8a4bd0"/><rect x="126" y="194" width="24" height="32" rx="10" fill="#8a4bd0"/><rect x="55" y="199" width="14" height="22" rx="6" fill="#5e2fa6"/><rect x="131" y="199" width="14" height="22" rx="6" fill="#5e2fa6"/>' },
+  { id: "dogtag", slot: "neck", name: "Medical alert tag", price: 60, svg: '<path d="M80 200 Q84 236 100 254 Q116 236 120 200" stroke="#b9c2cc" stroke-width="2.6" stroke-dasharray="2.5 2" fill="none"/><rect x="88" y="252" width="24" height="32" rx="6" fill="url(#stChrome)" stroke="#6f7884" stroke-width="1.5"/><path d="M100 259 v16 M93 263 l14 8 M107 263 l-14 8" stroke="#e03a2f" stroke-width="4" stroke-linecap="round"/>' },
+  /* shoes */
+  { id: "hiking", slot: "feet", name: "Hiking boots", price: 120, laces: true, lacesY: 392, svg: bootShape("#7a4b23", 380) + '<rect x="58" y="378" width="42" height="9" rx="3" fill="#5a3518"/><rect x="100" y="378" width="42" height="9" rx="3" fill="#5a3518"/>' + soles("#3a2a1a") },
+  { id: "skates", slot: "feet", name: "Roller skates", price: 200, laces: true, lacesY: 396, svg: bootShape("#ff9ec7", 388) + '<rect x="40" y="426" width="60" height="6" rx="3" fill="#c9c9d3"/><rect x="100" y="426" width="60" height="6" rx="3" fill="#c9c9d3"/><g fill="#ffd23f" stroke="#d9a514" stroke-width="2"><circle cx="52" cy="437" r="6"/><circle cx="88" cy="437" r="6"/><circle cx="112" cy="437" r="6"/><circle cx="148" cy="437" r="6"/></g><rect x="36" y="420" width="8" height="10" rx="3" fill="#e03a2f"/><rect x="156" y="420" width="8" height="10" rx="3" fill="#e03a2f"/>' },
+  { id: "flippers", slot: "feet", name: "Flippers", price: 100, svg: '<path d="M58 400 H98 V428 L92 442 H30 Q26 432 44 424 L52 410 Z M142 400 H102 V428 L108 442 H170 Q174 432 156 424 L148 410 Z" fill="#ffd23f" stroke="#d9a514" stroke-width="2"/><path d="M46 426 L50 440 M58 422 L62 440 M70 422 L74 440 M154 426 L150 440 M142 422 L138 440 M130 422 L126 440" stroke="#d9a514" stroke-width="2"/>' },
+  { id: "moonboots", slot: "feet", name: "Moon boots", price: 150, svg: '<path d="M52 370 H100 V434 H40 Q28 434 30 420 Q32 404 52 398 Z M148 370 H100 V434 H160 Q172 434 170 420 Q168 404 148 398 Z" fill="#e8eef3" stroke="#b9c2cc" stroke-width="2"/><path d="M52 384 H100 M52 398 H100 M100 384 H148 M100 398 H148" stroke="#8a62d9" stroke-width="5"/><rect x="30" y="428" width="70" height="10" rx="4" fill="#5e2fa6"/><rect x="100" y="428" width="70" height="10" rx="4" fill="#5e2fa6"/>' },
+  /* on the back */
+  { id: "pack", slot: "back", name: "Tramping pack", price: 150, svg: '<rect x="34" y="150" width="132" height="168" rx="24" fill="#e8423f"/><rect x="40" y="128" width="120" height="30" rx="14" fill="#2e7d4f"/><path d="M48 136 H152 M48 150 H152" stroke="#256a42" stroke-width="2"/>', front: '<path d="M70 202 Q62 250 66 302 M130 202 Q138 250 134 302" stroke="#2b2b33" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M66 262 H134" stroke="#2b2b33" stroke-width="5"/><rect x="94" y="256" width="12" height="12" rx="2" fill="#7a7f88"/>' },
+  { id: "responsekit", slot: "back", name: "Response kit", price: 120, svg: "", front: '<path d="M126 200 L60 318" stroke="#2b2b33" stroke-width="7"/><rect x="16" y="300" width="72" height="54" rx="10" fill="#e03a2f"/><rect x="16" y="300" width="72" height="14" rx="7" fill="#c42e25"/><path d="M52 318 v26 M39 331 h26" stroke="#fff" stroke-width="6"/><rect x="20" y="336" width="64" height="4" fill="#d8f02c"/>' },
+  { id: "jetpack", slot: "back", name: "Jetpack", price: 600, svg: '<g class="st-glow"><path d="M30 314 Q44 362 44 392 Q50 362 60 314 Z M140 314 Q150 362 156 392 Q156 362 170 314 Z" fill="#f39a1e"/><path d="M38 314 Q45 346 45 366 Q50 346 52 314 Z M148 314 Q150 346 155 366 Q155 346 162 314 Z" fill="#fff36b"/></g><rect x="22" y="196" width="44" height="122" rx="20" fill="url(#stChrome)" stroke="#6f7884" stroke-width="2"/><rect x="134" y="196" width="44" height="122" rx="20" fill="url(#stChrome)" stroke="#6f7884" stroke-width="2"/><rect x="26" y="300" width="36" height="16" rx="4" fill="#3a3d43"/><rect x="138" y="300" width="36" height="16" rx="4" fill="#3a3d43"/>' },
+  { id: "parachute", slot: "back", name: "Parachute", price: 300, svg: '<rect x="32" y="186" width="136" height="146" rx="18" fill="#2f7fd8"/><rect x="40" y="172" width="120" height="24" rx="10" fill="#ffd23f"/>', front: '<path d="M68 202 L60 326 M132 202 L140 326 M60 266 H140" stroke="#ffd23f" stroke-width="7" fill="none"/><rect x="92" y="258" width="16" height="16" rx="3" fill="#7a7f88"/><path d="M122 276 q16 -2 16 11 q0 13 -16 11" stroke="#e03a2f" stroke-width="5" fill="none"/>' },
+  /* badges: earned in the app, never bought */
+  { id: "badge_first", slot: "badge", name: "First shift", price: 0, badge: true, svg: badgePin("#d98c4a", "#9a5a22", '<path d="M0 -8 l2.4 5 5.4.7 -4 3.8 1 5.4 -4.8 -2.6 -4.8 2.6 1 -5.4 -4 -3.8 5.4 -.7z" fill="#fff3d6"/>') },
+  { id: "badge_ten", slot: "badge", name: "Ten done", price: 0, badge: true, svg: badgePin("url(#stChrome)", "#6f7884", '<text y="5" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="13" fill="#2b2b33">10</text>') },
+  { id: "badge_weak", slot: "badge", name: "Weak spot cleared", price: 0, badge: true, svg: badgePin("#e03a2f", "#a81e1e", '<circle r="8.5" fill="#fff"/><circle r="5.5" fill="#e03a2f"/><circle r="2.4" fill="#fff"/>') },
+  { id: "badge_all", slot: "badge", name: "Full set", price: 0, badge: true, svg: badgePin("url(#stGold)", "#a87a0a", '<path d="M-6 0 L-1.5 5 L7 -5" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>') },
+  /* buddies */
+  { id: "tuatara", slot: "buddy", name: "Tuatara", price: 250 },
+  { id: "bird_weka", slot: "bird", name: "Weka", price: 120, box: GROUND_BOX, art: '<g transform="translate(318 221) scale(.78) translate(-318 -221)"><ellipse cx="318" cy="221" rx="14" ry="3" fill="rgba(0,0,0,.18)"/><path d="M314 206 L312 221 M323 206 L325 221 M307 221 h8 M322 221 h8" stroke="#8a5a3a" stroke-width="2.6" stroke-linecap="round"/><path d="M304 196 Q294 186 298 178 Q306 184 310 192 Z" fill="#5e3f22"/><ellipse cx="316" cy="198" rx="15" ry="11" fill="#7a5532"/><path d="M306 194 q4 -3 8 0 M314 200 q4 -3 8 0 M308 204 q4 -3 8 0" stroke="#5e3f22" stroke-width="1.6" fill="none"/><circle cx="329" cy="186" r="7.5" fill="#7a5532"/><path d="M335 185 L345 188 L335 190 Z" fill="#8a7a6a"/><circle cx="331" cy="184" r="1.8" fill="#c8253a"/></g>' }
+);
+
+/* ---------- vehicles ---------- */
+ST_ITEMS.push(
+  { id: "rrcar", slot: "vehicle", role: "para", name: "Rapid response car", price: 600 },
+  { id: "pbike", slot: "vehicle", role: "para", name: "Paramedic bike", price: 300 },
+  { id: "fourwd", slot: "vehicle", role: "para", name: "4WD ambulance", price: 700 },
+  { id: "quad", slot: "vehicle", role: "para", name: "Beach quad bike", price: 500 },
+  { id: "retro", slot: "vehicle", role: "para", name: "1970s ambulance", price: 800 },
+  { id: "rescueboat", slot: "vehicle", role: "para", name: "Rescue boat", price: 900 },
+  { id: "jetboat", slot: "vehicle", role: "para", name: "Jet boat", price: 1000 },
+  { id: "hovercraft", slot: "vehicle", role: "para", name: "Hovercraft", price: 1400 },
+  { id: "camo", slot: "livery", role: "para", name: "Camo", price: 200 },
+  { id: "chequered", slot: "livery", role: "para", name: "Chequered flag", price: 250 },
+  { id: "pastel", slot: "livery", role: "para", name: "Pastel stripes", price: 200 },
+  { id: "glowdark", slot: "livery", role: "para", name: "Glow in the dark", price: 350 },
+  { id: "matarikipaint", slot: "livery", role: "para", name: "Matariki stars", price: 400 },
+  { id: "kayak", slot: "roof", role: "para", name: "Kayak", price: 250 },
+  { id: "xmastree", slot: "roof", role: "para", name: "Christmas tree", price: 150 },
+  { id: "pohutukawa", slot: "roof", role: "para", name: "Pōhutukawa garland", price: 150 },
+  { id: "bikerack", slot: "roof", role: "para", name: "Bike rack", price: 200 },
+  { id: "sheep", slot: "roof", role: "para", name: "A sheep", price: 200 },
+  { id: "babyonboard", slot: "decal", role: "para", name: "Baby on board", price: 60 },
+  { id: "learner", slot: "decal", role: "para", name: "L plate", price: 40 },
+  { id: "sponsors", slot: "decal", role: "para", name: "Sponsor stickers", price: 80 },
+  { id: "plate", slot: "decal", role: "para", name: "Your own number plate", price: 300 },
+  { id: "hornstd", slot: "horn", role: "para", name: "Hi-lo siren", price: 0 },
+  { id: "wail", slot: "horn", role: "para", name: "Wail", price: 60 },
+  { id: "yelp", slot: "horn", role: "para", name: "Yelp", price: 60 },
+  { id: "kazoo", slot: "horn", role: "para", name: "Kazoo", price: 80 },
+  { id: "quack", slot: "horn", role: "para", name: "Duck", price: 100 },
+  /* where you're parked */
+  { id: "harbour", slot: "bg", role: "para", name: "Harbour Bridge at sunset", price: 300 },
+  { id: "rangitoto", slot: "bg", role: "para", name: "Rangitoto", price: 250 },
+  { id: "northland", slot: "bg", role: "para", name: "Northland beach", price: 250 },
+  { id: "queenstown", slot: "bg", role: "para", name: "Queenstown in winter", price: 300 },
+  { id: "rugby", slot: "bg", role: "para", name: "Rugby field", price: 200 },
+  { id: "campus", slot: "bg", role: "para", name: "Uni campus", price: 200 },
+  { id: "taranaki", slot: "bg", role: "para", name: "Mount Taranaki", price: 250 },
+  { id: "edbay", slot: "bg", role: "para", name: "Hospital ED bay", price: 200 },
+  { id: "volcano", slot: "bg", role: "para", name: "Volcano", price: 500 },
+  { id: "moon", slot: "bg", role: "para", name: "The Moon", price: 600 },
+  /* weather and time of day */
+  { id: "rain", slot: "sky", name: "Rain", price: 100 },
+  { id: "rainbowsky", slot: "sky", name: "Rainbow after rain", price: 150 },
+  { id: "snowfall", slot: "sky", name: "Snowfall", price: 120 },
+  { id: "night", slot: "sky", name: "Night time", price: 120 },
+  { id: "sunrise", slot: "sky", name: "Sunrise", price: 120 },
+  /* the station */
+  { id: "door_red", slot: "sdoor", name: "Red roller door", price: 100 },
+  { id: "door_rainbow", slot: "sdoor", name: "Rainbow roller door", price: 200 },
+  { id: "door_glass", slot: "sdoor", name: "Glass doors", price: 150 },
+  { id: "sign", slot: "ssign", name: "Sign with your name", price: 400 },
+  { id: "whiteboard", slot: "sboard", name: "Streak whiteboard", price: 80 },
+  { id: "cabinet", slot: "scab", name: "Trophy cabinet", price: 200 },
+  { id: "coffeemachine", slot: "scoffee", name: "Coffee machine", price: 120 },
+  { id: "couch", slot: "slounge", name: "Couch", price: 150 },
+  { id: "pooltable", slot: "slounge", name: "Pool table", price: 250 },
+  { id: "title_senior", slot: "title", name: "Senior Student", price: 150, col: "#2557d6" },
+  { id: "title_calm", slot: "title", name: "Calm in Chaos", price: 200, col: "#1f7a4d" },
+  { id: "title_vitals", slot: "title", name: "Vital Signs Wizard", price: 200, col: "#8a4bd0" },
+  { id: "title_night", slot: "title", name: "Night Shift Legend", price: 250, col: "#1c2a5c" },
+  { id: "title_golden", slot: "title", name: "Golden Hour Hero", price: 300, col: "#b8860b" },
+  { id: "freeze", slot: "freeze", name: "Streak freeze", price: 200, consumable: true }
+);
+
+/* which vehicle slots each ride uses */
+const VEH_SLOTS = { roadamb: ["lights", "decal", "roof", "wheels"], heli: [], plane: ["wheels"], rrcar: ["lights", "wheels"], pbike: ["lights", "wheels"],
+  fourwd: ["lights", "wheels"], quad: ["wheels"], retro: ["wheels"], rescueboat: [], jetboat: [], hovercraft: [] };
+
+/* paint for the new liveries (same 160..400 x 80..210 area as the others) */
+function stLiveryMore(id) {
+  const band = (y, h, col) => '<rect x="160" y="' + y + '" width="240" height="' + h + '" fill="' + col + '"/>';
+  if (id === "camo") {
+    let s = band(80, 130, "#6b7a45");
+    [[180, 100, 22, 12, "#4a5a2e"], [230, 130, 30, 14, "#8a8a5a"], [290, 96, 26, 12, "#3a3324"], [340, 140, 28, 16, "#4a5a2e"], [200, 170, 34, 14, "#3a3324"], [270, 176, 30, 12, "#8a8a5a"], [370, 104, 20, 12, "#8a8a5a"], [320, 190, 26, 10, "#4a5a2e"], [250, 110, 16, 10, "#3a3324"]].forEach(([x, y, rx, ry, c], i) => { s += '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + c + '" transform="rotate(' + (i * 23 % 50 - 25) + ' ' + x + ' ' + y + ')"/>'; });
+    return s;
+  }
+  if (id === "chequered") {
+    let s = band(80, 130, "#fff");
+    for (let y = 80; y < 210; y += 13) for (let x = 160; x < 400; x += 13) if (((x - 160) / 13 + (y - 80) / 13) % 2 === 0) s += '<rect x="' + x + '" y="' + y + '" width="13" height="13" fill="#17171c"/>';
+    return s;
+  }
+  if (id === "pastel") { let s = ""; ["#ffc8dd", "#cdeac0", "#d8c8f5", "#fff3b0", "#bde0fe"].forEach((c, i) => { s += '<rect x="' + (160 + i * 48) + '" y="80" width="48" height="130" fill="' + c + '"/>'; }); return s; }
+  if (id === "glowdark") return band(80, 130, "#12202a") + '<path d="M160 150 Q220 120 280 150 T400 150" stroke="#7dff3a" stroke-width="6" fill="none" opacity=".9"/><path d="M160 170 Q220 140 280 170 T400 170" stroke="#3dffd0" stroke-width="3" fill="none" opacity=".8"/><path d="M160 150 Q220 120 280 150 T400 150" stroke="#7dff3a" stroke-width="14" fill="none" opacity=".2"/>';
+  if (id === "matarikipaint") {
+    let s = '<rect x="160" y="80" width="240" height="130" fill="url(#stNight)"/>';
+    [[250, 112, 6], [262, 104, 5], [274, 112, 6], [256, 124, 4.5], [268, 124, 5], [282, 122, 4], [246, 128, 3.5], [262, 134, 4], [276, 134, 3.5]].forEach(([x, y, r]) => { s += stStar(x, y, r, "#fff6a8"); });
+    [[190, 100], [210, 170], [330, 104], [360, 180], [300, 190], [380, 120], [180, 150], [230, 196]].forEach(([x, y], i) => { s += '<circle cx="' + x + '" cy="' + y + '" r="' + (i % 3 ? 1.3 : 2) + '" fill="#fff"/>'; });
+    return s;
+  }
+  return null;
+}
+const LIVERY_TEXT_MORE = { camo: "#f2f0d8", chequered: "#e03a2f", pastel: "#6b3fb8", glowdark: "#7dff3a", matarikipaint: "#ffffff" };
+
+/* ---------- drawing helpers for the new rides ---------- */
+function vRim(eq) { return { chrome: "url(#stChrome)", goldwheels: "url(#stGold)", rainbowwheels: "url(#stRainbowR)" }[eq.wheels] || "#9aa0a8"; }
+function vWheel(cx, cy, r, eq, opt) {
+  opt = opt || {};
+  let s = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#1c1e22"' + (opt.knobbly ? ' stroke="#3a3d43" stroke-width="4" stroke-dasharray="5 4"' : "") + '/>';
+  s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.8).toFixed(1) + '" fill="#26282d"/>';
+  if (opt.whitewall) s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.66).toFixed(1) + '" fill="none" stroke="#f4f4f0" stroke-width="' + (r * 0.2).toFixed(1) + '"/>';
+  s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.45).toFixed(1) + '" fill="' + vRim(eq) + '" stroke="#5b6068" stroke-width="1.5"/><circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.14).toFixed(1) + '" fill="#3a3d43"/>';
+  return s;
+}
+function vLights(eq, x, y, w) {
+  const h = 6, lb = eq.lights || "stdlights", half = (w - 4) / 2;
+  let s = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + (h + 2) + '" rx="2" fill="#2b2b33"/>';
+  if (lb === "rainbowlights") RAINBOW6.forEach((c, i) => { s += '<rect class="st-lb ' + (i % 2 ? "b" : "a") + '" x="' + (x + 1 + i * (w - 2) / 6).toFixed(1) + '" y="' + (y + 1) + '" width="' + ((w - 2) / 6 - 0.4).toFixed(1) + '" height="' + h + '" rx="1.5" fill="' + c + '"/>'; });
+  else {
+    const c = lb === "goldlights" ? ["#ffd23f", "#f6a800"] : ["#ff2a2a", "#2a6bff"];
+    s += '<rect class="st-lb a" x="' + (x + 1) + '" y="' + (y + 1) + '" width="' + half + '" height="' + h + '" rx="2" fill="' + c[0] + '"/><rect class="st-lb b" x="' + (x + 3 + half) + '" y="' + (y + 1) + '" width="' + half + '" height="' + h + '" rx="2" fill="' + c[1] + '"/>';
+  }
+  return s;
+}
+function vPaint(clipId, path, eq) {
+  const liv = eq.livery || "classic";
+  return '<g clip-path="url(#' + clipId + ')">' + stLivery(liv) + '</g><path d="' + path + '" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/>';
+}
+function vTextCol(eq) { const c = stLiveryText(eq.livery || "classic"); return ["#ffffff", "#f6d31c", "#7dff3a", "#f2f0d8"].indexOf(c) >= 0 ? "#c8102e" : c; }
+function vPill(len, x, y, size) { const w = len * size * 0.7 + 10; return '<rect x="' + (x - w / 2).toFixed(1) + '" y="' + (y - size * 0.92).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (size * 1.22).toFixed(1) + '" rx="3" fill="rgba(255,255,255,.82)"/>'; }
+function vText(t, x, y, size, eq) { return vPill(t.length, x, y, size) + stAirText(t, x, y, size, vTextCol(eq)); }
+function vFlag(eq, x, y) {
+  if (!eq.flag) return "";
+  return '<path d="M' + x + ' ' + y + ' V' + (y - 62) + '" stroke="#7a7f88" stroke-width="2.2"/><circle cx="' + x + '" cy="' + (y - 63) + '" r="2.2" fill="#d9a514"/><g transform="translate(' + (x + 1) + ' ' + (y - 61) + ') scale(.6)"><g class="st-flag">' + stFlagArt(eq.flag) + '</g></g>';
+}
+const GLASS = "#26364a";
+
+const V_RRCAR = "M174 150 Q174 108 196 106 L338 104 Q352 104 358 114 L376 140 Q394 144 394 160 L394 194 Q394 200 388 200 L180 200 Q174 200 174 194 Z";
+const V_PBIKE = "M190 140 H246 Q252 140 252 146 V186 Q252 192 246 192 H190 Q184 192 184 186 V146 Q184 140 190 140 Z M262 152 Q268 132 298 130 L320 132 L336 110 L352 112 Q362 138 352 168 L330 176 L270 176 Q258 170 262 152 Z";
+const V_4WD = "M172 104 Q172 96 182 96 L328 96 Q338 96 344 104 L366 136 Q394 140 394 156 L394 190 L172 190 Z";
+const V_QUAD = "M190 172 Q192 150 222 150 L246 150 L256 140 L310 140 L318 150 L340 150 Q370 150 372 172 L364 178 L198 178 Z";
+const V_RETRO = "M168 154 Q168 142 180 140 L208 138 L226 108 Q230 102 240 102 L328 102 Q338 102 344 110 L360 138 Q392 142 394 156 L394 188 L168 188 Z";
+const V_JET = "M168 140 L394 140 Q392 164 372 182 L200 184 Q176 178 168 140 Z";
+const V_IRB = "M186 146 L362 146 Q394 148 394 164 Q392 180 362 182 L186 182 Q170 182 170 164 Q170 146 186 146 Z";
+const V_HOVER = "M184 178 L194 140 Q198 126 214 126 L322 124 Q350 124 364 146 L378 178 Z";
+const V_CLIPS = { stVrr: V_RRCAR, stVpb: V_PBIKE, stV4: V_4WD, stVq: V_QUAD, stVre: V_RETRO, stVjb: V_JET, stVib: V_IRB, stVhv: V_HOVER };
+
+function trailer(eq) {
+  return '<path d="M178 196 H384 L400 206" stroke="#5b6068" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M230 186 V196 M320 186 V196" stroke="#5b6068" stroke-width="4"/>' + vWheel(274, 206, 16, eq) + '<path d="M396 206 V214" stroke="#5b6068" stroke-width="3"/><circle cx="396" cy="217" r="5" fill="#1c1e22"/>';
+}
+const ST_VEH = {
+  rrcar: eq => {
+    let s = stGlow(eq, 282, 112) + vPaint("stVrr", V_RRCAR, eq);
+    s += '<path d="M186 114 H234 V140 H182 Q182 122 186 114 Z M240 112 H296 V140 H240 Z M302 112 H338 Q346 112 350 118 L364 140 H302 Z" fill="' + GLASS + '"/><path d="M298 108 V196 M238 108 V196" stroke="rgba(0,0,0,.22)" stroke-width="2"/>';
+    s += vText("PARAMEDIC", 276, 174, 15, eq) + '<rect x="384" y="150" width="9" height="8" rx="2" fill="#fff4b0"/><rect x="174" y="148" width="5" height="14" rx="2" fill="#e03a2f"/>';
+    s += vLights(eq, 252, 96, 48) + vWheel(214, 202, 20, eq) + vWheel(352, 202, 20, eq) + vFlag(eq, 182, 106);
+    return s;
+  },
+  pbike: eq => {
+    let s = stGlow(eq, 282, 92);
+    s += '<path d="M214 202 L262 156 L320 150 L346 202 M336 110 L346 202" stroke="#3a3d43" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="218" y="184" width="70" height="7" rx="3" fill="url(#stChrome)"/>';
+    s += vWheel(214, 200, 23, eq) + vWheel(346, 200, 23, eq);
+    s += vPaint("stVpb", V_PBIKE, eq);
+    s += '<path d="M236 148 Q262 134 304 138 L304 147 L236 153 Z" fill="#1d1d24"/><path d="M336 110 L346 84 L358 86 L352 112 Z" fill="#9fd3f5" opacity=".75" stroke="#5b6068" stroke-width="1.5"/><path d="M330 104 L320 98" stroke="#2b2b33" stroke-width="4" stroke-linecap="round"/><circle cx="356" cy="140" r="5" fill="#fff4b0"/>';
+    s += vText("PARAMEDIC", 218, 170, 8, eq) + vLights(eq, 194, 132, 48) + vFlag(eq, 190, 140);
+    return s;
+  },
+  fourwd: eq => {
+    let s = stGlow(eq, 282, 116) + '<circle cx="170" cy="150" r="21" fill="#1c1e22"/><circle cx="170" cy="150" r="10" fill="' + vRim(eq) + '"/>';
+    s += vPaint("stV4", V_4WD, eq);
+    s += '<path d="M180 104 H226 V132 H180 Z M234 104 H292 V132 H234 Z M298 104 H326 Q334 104 338 110 L356 134 H298 Z" fill="' + GLASS + '"/><path d="M294 100 V188 M230 100 V188" stroke="rgba(0,0,0,.22)" stroke-width="2"/>';
+    s += '<rect x="182" y="88" width="140" height="5" rx="2" fill="#444"/><path d="M196 93 V96 M308 93 V96" stroke="#444" stroke-width="4"/><path d="M362 136 V98 Q362 92 368 92 H374" stroke="#2b2b33" stroke-width="6" fill="none"/>';
+    s += '<rect x="172" y="188" width="222" height="7" fill="#2b2b33"/><path d="M394 158 H400 V192 H394" stroke="#3a3d43" stroke-width="4" fill="none"/><rect x="386" y="146" width="8" height="9" rx="2" fill="#fff4b0"/>';
+    s += vText("AMBULANCE", 262, 164, 16, eq) + vLights(eq, 300, 80, 40) + vWheel(214, 200, 24, eq, { knobbly: true }) + vWheel(346, 200, 24, eq, { knobbly: true }) + vFlag(eq, 186, 88);
+    return s;
+  },
+  quad: eq => {
+    let s = stGlow(eq, 278, 92);
+    s += vWheel(222, 200, 23, eq, { knobbly: true }) + vWheel(334, 200, 23, eq, { knobbly: true });
+    s += vPaint("stVq", V_QUAD, eq);
+    s += '<path d="M252 140 Q280 128 308 138 L306 144 L254 144 Z" fill="#1d1d24"/><path d="M322 140 L330 114 M318 114 H346" stroke="#2b2b33" stroke-width="4" stroke-linecap="round"/>';
+    s += '<rect x="196" y="126" width="42" height="24" rx="3" fill="#fff" stroke="#c9c9d3" stroke-width="2"/><path d="M217 130 v16 M209 138 h16" stroke="#e03a2f" stroke-width="4"/><rect x="340" y="144" width="34" height="5" rx="2" fill="#444"/><circle cx="372" cy="160" r="4.5" fill="#fff4b0"/>';
+    s += vText("MEDIC", 282, 170, 11, eq) + vFlag(eq, 200, 126);
+    return s;
+  },
+  retro: eq => {
+    let s = stGlow(eq, 280, 116) + vPaint("stVre", V_RETRO, eq);
+    s += '<path d="M232 110 H276 V136 H214 Z M282 110 H326 Q334 110 338 116 L352 136 H282 Z M180 146 H206 V164 H180 Z" fill="' + GLASS + '"/><path d="M280 106 V186 M210 140 V186" stroke="rgba(0,0,0,.22)" stroke-width="2"/>';
+    s += '<path d="M270 102 V95 Q270 88 280 88 Q290 88 290 95 V102 Z" fill="#ff2a2a" class="st-lb a"/><rect x="266" y="101" width="28" height="3" rx="1" fill="#b9c2cc"/>';
+    s += vPill(8.6, 282, 162, 17) + '<text x="282" y="162" text-anchor="middle" font-family="Georgia, Times New Roman, serif" font-style="italic" font-weight="700" font-size="17" fill="' + vTextCol(eq) + '">Ambulance</text>';
+    s += '<rect x="160" y="180" width="14" height="8" rx="3" fill="url(#stChrome)"/><rect x="388" y="180" width="12" height="8" rx="3" fill="url(#stChrome)"/><circle cx="388" cy="152" r="5" fill="#fff4b0" stroke="#b9c2cc" stroke-width="2"/>';
+    s += vWheel(212, 198, 19, eq, { whitewall: true }) + vWheel(352, 198, 19, eq, { whitewall: true }) + vFlag(eq, 184, 140);
+    return s;
+  },
+  rescueboat: eq => {
+    let s = stGlow(eq, 282, 116) + trailer(eq);
+    s += '<path d="M160 128 H182 V150 H176 L174 194 H168 L166 150 H160 Z" fill="#2b2b33"/>';
+    s += vPaint("stVib", V_IRB, eq) + '<path d="M190 156 H360" stroke="#1d1d24" stroke-width="2" stroke-dasharray="10 6"/>';
+    s += '<rect x="262" y="118" width="26" height="28" rx="3" fill="#2b2b33"/><path d="M266 118 L272 104 H284 L288 118 Z" fill="#9fd3f5" opacity=".75"/><rect x="232" y="132" width="22" height="14" rx="3" fill="#1d1d24"/>';
+    s += vText("RESCUE", 296, 176, 12, eq) + vFlag(eq, 188, 146);
+    return s;
+  },
+  jetboat: eq => {
+    let s = stGlow(eq, 282, 116) + trailer(eq);
+    s += vPaint("stVjb", V_JET, eq);
+    s += '<path d="M168 140 H394" stroke="#b9c2cc" stroke-width="4"/><rect x="246" y="124" width="18" height="16" rx="3" fill="#1d1d24"/><rect x="272" y="124" width="18" height="16" rx="3" fill="#1d1d24"/><path d="M302 140 L318 114 L336 114 L332 140 Z" fill="#9fd3f5" opacity=".75" stroke="#5b6068" stroke-width="2"/>';
+    s += vText("RESCUE", 268, 168, 15, eq) + vFlag(eq, 184, 140);
+    return s;
+  },
+  hovercraft: eq => {
+    let s = stGlow(eq, 284, 118);
+    s += '<path d="M166 196 Q166 178 184 178 L382 178 Q400 178 400 196 Q400 220 382 222 L184 222 Q166 220 166 196 Z" fill="#2b2b33"/><path d="M176 210 H390" stroke="#3d4048" stroke-width="3"/>';
+    s += vPaint("stVhv", V_HOVER, eq);
+    s += '<path d="M326 130 Q346 132 356 148 L360 156 H326 Z M226 134 H252 V152 H226 Z M262 134 H288 V152 H262 Z M296 134 H318 V152 H296 Z" fill="' + GLASS + '"/>';
+    s += vText("RESCUE", 278, 172, 14, eq);
+    s += '<path d="M204 150 V180" stroke="#5b6068" stroke-width="5"/><circle cx="204" cy="118" r="31" fill="#e6e9ee" stroke="#5b6068" stroke-width="5"/><g class="st-prop"><ellipse cx="204" cy="118" rx="4" ry="26" fill="rgba(70,75,85,.75)"/></g><circle cx="204" cy="118" r="5" fill="#3a3d43"/>';
+    s += vFlag(eq, 360, 126);
+    return s;
+  }
+};
+
+/* road ambulance extras: roof items, stickers and the number plate */
+function plateText() { return ((wallet && wallet.plate) || "MEDIC1"); }
+function stAmbMore(eq, where) {
+  let s = "";
+  if (where === "behind") {
+    if (eq.roof === "kayak") s += '<path d="M190 90 V82 M320 90 V82" stroke="#555" stroke-width="4"/><rect x="180" y="78" width="150" height="5" rx="2" fill="#444"/><path d="M170 72 Q256 54 342 72 Q256 84 170 72 Z" fill="#ffd23f" stroke="#d9a514" stroke-width="2"/><ellipse cx="256" cy="68" rx="20" ry="4.5" fill="#2b2b33"/><path d="M212 58 L300 80" stroke="#7a7f88" stroke-width="3"/><path d="M206 55 l10 6 M298 78 l10 6" stroke="#2f7fd8" stroke-width="6" stroke-linecap="round"/>';
+    if (eq.roof === "bikerack") s += '<path d="M190 90 V80 M320 90 V80" stroke="#555" stroke-width="4"/><rect x="180" y="76" width="150" height="5" rx="2" fill="#444"/><g fill="none" stroke="#2b2b33" stroke-width="3"><circle cx="222" cy="56" r="17"/><circle cx="290" cy="56" r="17"/></g><path d="M222 56 L244 34 L276 34 L290 56 L254 56 Z M244 34 L254 56 M276 34 L272 26 M240 28 H252" stroke="#e03a2f" stroke-width="4" fill="none" stroke-linejoin="round"/>';
+    return s;
+  }
+  if (eq.decal === "babyonboard") s += '<g transform="translate(193 111) rotate(45)"><rect x="-9" y="-9" width="18" height="18" fill="#ffd23f" stroke="#222" stroke-width="1.5"/></g><text x="193" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="4.4" fill="#222">BABY</text><text x="193" y="115" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="3.6" fill="#222">ON BOARD</text>';
+  if (eq.decal === "learner") s += '<rect x="180" y="150" width="24" height="24" rx="2" fill="#ffd23f" stroke="#222" stroke-width="1.5"/><path d="M188 155 V168 H198" stroke="#e03a2f" stroke-width="4" fill="none"/>';
+  if (eq.decal === "sponsors") s += '<g font-family="Arial, sans-serif" font-weight="900" text-anchor="middle"><rect x="236" y="180" width="30" height="12" rx="6" fill="#e03a2f"/><text x="251" y="189" font-size="7.5" fill="#fff">ZOOM</text><rect x="270" y="180" width="34" height="12" rx="2" fill="#17171c"/><text x="287" y="189" font-size="7" fill="#ffd23f">SPARKY</text><rect x="308" y="180" width="30" height="12" rx="6" fill="#2f7fd8"/><text x="323" y="189" font-size="7" fill="#fff">KAI CO</text></g>';
+  if (eq.decal === "plate") s += '<rect x="352" y="172" width="34" height="13" rx="2" fill="#fff" stroke="#222" stroke-width="1.3"/><text x="369" y="182" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="8.4" letter-spacing=".4" fill="#111">' + esc(plateText()) + '</text>';
+  if (eq.roof === "xmastree") s += '<path d="M262 90 V82" stroke="#6b4423" stroke-width="6"/><path d="M262 30 L236 62 H248 L230 84 H294 L276 62 H288 Z" fill="#2e9b55"/>' + stStar(262, 30, 8, "#f6c90e") + '<circle cx="250" cy="66" r="3" fill="#e03a2f"/><circle cx="270" cy="58" r="3" fill="#38c6f4"/><circle cx="276" cy="76" r="3" fill="#f6c90e"/><circle cx="246" cy="80" r="3" fill="#ff5fa2"/><path d="M174 90 Q262 98 346 90" stroke="#c8253a" stroke-width="2" fill="none"/>';
+  if (eq.roof === "pohutukawa") {
+    s += '<path d="M174 92 Q216 106 258 94 Q300 106 344 92" stroke="#2e5d2e" stroke-width="5" fill="none"/>';
+    [[180, 96], [196, 101], [214, 104], [232, 101], [250, 96], [266, 97], [284, 102], [302, 104], [320, 100], [338, 94]].forEach(([x, y], i) => {
+      s += '<ellipse cx="' + x + '" cy="' + (y + 3) + '" rx="6" ry="3" fill="#3f7a3f" transform="rotate(' + (i % 2 ? 30 : -30) + ' ' + x + ' ' + (y + 3) + ')"/><circle cx="' + x + '" cy="' + y + '" r="4.6" fill="#d81e2b"/><circle cx="' + x + '" cy="' + y + '" r="2" fill="#ff6b6b"/>';
+    });
+  }
+  if (eq.roof === "sheep") s += '<g transform="translate(260 64)"><path d="M-14 12 V26 M-6 14 V26 M8 14 V26 M16 12 V26" stroke="#2b2b33" stroke-width="3.6" stroke-linecap="round"/><g fill="#fbfbf6"><circle cx="-14" cy="2" r="10"/><circle cx="0" cy="-3" r="12"/><circle cx="14" cy="2" r="10"/><circle cx="-6" cy="10" r="10"/><circle cx="8" cy="10" r="10"/></g><ellipse cx="26" cy="0" rx="8" ry="10" fill="#2b2b33"/><ellipse cx="22" cy="-8" rx="5" ry="2.4" fill="#2b2b33" transform="rotate(-30 22 -8)"/><circle cx="28" cy="-2" r="1.6" fill="#fff"/></g>';
+  return s;
+}
+
+/* tuatara buddy */
+function stBuddyMore(id) {
+  if (id !== "tuatara") return "";
+  return '<g transform="translate(124 196)"><path d="M6 22 Q-8 26 -2 14" stroke="#5f6e4a" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="30" cy="18" rx="24" ry="9" fill="#6f7d55"/><path d="M12 10 L16 4 L20 10 L24 3 L28 10 L32 3 L36 10 L40 4 L44 10" fill="#d8c27a"/><path d="M14 24 L10 30 M26 26 L24 32 M38 26 L40 32 M48 22 L52 28" stroke="#5f6e4a" stroke-width="4" stroke-linecap="round"/><ellipse cx="58" cy="14" rx="11" ry="7" fill="#6f7d55"/><circle cx="62" cy="11" r="2.4" fill="#111"/><path d="M64 17 Q67 17 69 15" stroke="#3e4a30" stroke-width="1.5" fill="none"/><g fill="#8e9a6c"><circle cx="24" cy="18" r="1.6"/><circle cx="34" cy="20" r="1.6"/><circle cx="42" cy="16" r="1.6"/></g></g>';
+}
+
+/* ---------- more places to park ---------- */
+function stBgMore(id) {
+  const ground = (c, line) => '<rect y="222" width="400" height="18" fill="' + c + '"/><path d="M0 223 H400" stroke="' + (line || "rgba(0,0,0,.18)") + '" stroke-width="2"/>';
+  if (id === "harbour") {
+    let s = '<rect width="400" height="240" fill="url(#stSunset)"/><circle cx="118" cy="146" r="24" fill="#ffe8a3"/><rect y="150" width="400" height="72" fill="#3a4f8a"/>';
+    [[60, 162, 90], [130, 172, 60], [90, 186, 70], [140, 200, 50]].forEach(([x, y, w]) => { s += '<path d="M' + x + ' ' + y + ' h' + w + '" stroke="#ffcf8a" stroke-width="3" opacity=".55" stroke-linecap="round"/>'; });
+    // bridge: deck, arch truss over the main span, piers
+    s += '<path d="M120 150 V126 M320 150 V126 M40 150 V128 M400 150 V128" stroke="#2a2f45" stroke-width="7"/><path d="M0 128 H400" stroke="#2a2f45" stroke-width="6"/>';
+    let tr = "";
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14, x = 120 + 200 * t, y = (1 - t) * (1 - t) * 128 + 2 * (1 - t) * t * 40 + t * t * 128;
+      tr += "M" + x.toFixed(1) + " " + y.toFixed(1) + " V128 ";
+      if (i < 14) { const t2 = (i + 1) / 14, x2 = 120 + 200 * t2; tr += "M" + x.toFixed(1) + " " + y.toFixed(1) + " L" + x2.toFixed(1) + " 128 "; }
+    }
+    s += '<path d="M120 128 Q220 40 320 128" stroke="#2a2f45" stroke-width="5" fill="none"/><path d="' + tr + '" stroke="#2a2f45" stroke-width="2"/>';
+    return s + ground("#3a3f55");
+  }
+  if (id === "rangitoto") {
+    let s = '<rect width="400" height="240" fill="url(#stBeachSky)"/><ellipse cx="300" cy="40" rx="40" ry="11" fill="#fff" opacity=".85"/><ellipse cx="80" cy="30" rx="30" ry="8" fill="#fff" opacity=".8"/>';
+    s += '<rect y="140" width="400" height="82" fill="#3b8fc7"/><path d="M14 142 Q110 128 168 104 Q188 96 200 92 Q212 96 232 104 Q290 128 386 142 Z" fill="#3f6b3f"/><path d="M188 98 Q200 84 212 98 Z" fill="#355c35"/><path d="M60 136 Q120 126 170 108" stroke="#4e7d4c" stroke-width="3" fill="none"/>';
+    [[40, 166], [150, 176], [100, 196], [30, 206]].forEach(([x, y]) => { s += '<path d="M' + x + ' ' + y + ' q8 -5 16 0 t16 0" stroke="#bfe8ff" stroke-width="2" fill="none"/>'; });
+    return s + '<rect y="204" width="400" height="18" fill="#d8c48c"/>' + ground("#9aa1a9");
+  }
+  if (id === "northland") {
+    let s = '<rect width="400" height="240" fill="url(#stBeachSky)"/><rect y="132" width="400" height="56" fill="#1f9fd0"/><path d="M0 140 Q20 136 40 140 T80 140 T120 140 T160 140 T200 140 T240 140 T280 140 T320 140 T360 140 T400 140" stroke="#bfe8ff" stroke-width="2" fill="none"/><path d="M0 186 Q100 176 200 186 T400 184 V240 H0 Z" fill="#f0dca8"/>';
+    s += '<path d="M46 232 Q34 186 54 150 Q38 128 18 118 M54 150 Q76 120 100 108 M40 190 Q20 176 8 178" stroke="#5a3d22" stroke-width="12" fill="none" stroke-linecap="round"/>';
+    [[10, 92, 42], [62, 70, 46], [114, 90, 36], [22, 132, 28], [98, 124, 26]].forEach(([x, y, r]) => { s += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#2f5d2e"/>'; });
+    for (let i = 0; i < 40; i++) s += '<circle cx="' + ((i * 37) % 140 - 8) + '" cy="' + (40 + (i * 53) % 112) + '" r="3.2" fill="#d81e2b"/>';
+    return s;
+  }
+  if (id === "queenstown") {
+    let s = '<rect width="400" height="240" fill="url(#stSnowSky)"/><path d="M-10 152 L40 92 L70 112 L110 54 L140 96 L170 70 L210 120 L250 58 L290 100 L330 72 L370 110 L410 88 V152 Z" fill="#6f7f9a"/>';
+    s += '<path d="M110 54 L124 74 L114 70 L104 80 L96 70 Z M250 58 L266 80 L254 76 L244 86 L236 74 Z M330 72 L344 90 L334 86 L324 94 L318 86 Z M40 92 L52 106 L42 104 L32 110 Z M170 70 L182 86 L170 84 L162 90 Z" fill="#fff"/>';
+    s += '<rect y="150" width="400" height="48" fill="#2a6f9e"/><path d="M20 170 h60 M150 182 h80 M280 166 h70" stroke="#9ccbe8" stroke-width="2" opacity=".7"/><path d="M0 196 Q100 188 200 196 T400 194 V240 H0 Z" fill="#f4f8fb"/>';
+    [[30, 40], [80, 120], [150, 20], [210, 140], [260, 30], [330, 20], [370, 100], [120, 80], [300, 130], [50, 170]].forEach(([x, y], i) => { s += '<circle class="st-snow" style="animation-delay:-' + (i * 0.6) + 's" cx="' + x + '" cy="' + y + '" r="2.2" fill="#fff"/>'; });
+    return s;
+  }
+  if (id === "rugby") {
+    let s = '<rect width="400" height="240" fill="#9fd3f5"/><rect y="34" width="400" height="66" fill="#59606e"/>';
+    for (let y = 44; y < 96; y += 9) for (let x = 4; x < 400; x += 8) s += '<circle cx="' + (x + (y % 2) * 4) + '" cy="' + y + '" r="2.6" fill="' + ["#e03a2f", "#ffd23f", "#2f7fd8", "#fff", "#1d1d24", "#2e9b55"][(x * 7 + y * 3) % 6] + '"/>';
+    for (let i = 0; i < 10; i++) s += '<rect x="' + (i * 40) + '" y="100" width="20" height="140" fill="' + "#46a94f" + '"/><rect x="' + (i * 40 + 20) + '" y="100" width="20" height="140" fill="#3d9c46"/>';
+    s += '<path d="M0 170 H400" stroke="#fff" stroke-width="3"/><path d="M122 222 V8 M152 222 V8 M122 118 H152" stroke="#fff" stroke-width="5"/><rect x="117" y="190" width="10" height="32" rx="2" fill="#e03a2f"/><rect x="147" y="190" width="10" height="32" rx="2" fill="#e03a2f"/>';
+    return s;
+  }
+  if (id === "campus") {
+    let s = '<rect width="400" height="240" fill="url(#stBeachSky)"/><rect x="0" y="18" width="112" height="204" fill="#7fb0d8"/>';
+    for (let y = 26; y < 220; y += 14) s += '<path d="M0 ' + y + ' H112" stroke="#5d8fbb" stroke-width="1.5"/>';
+    for (let x = 14; x < 112; x += 16) s += '<path d="M' + x + ' 18 V222" stroke="#5d8fbb" stroke-width="1.5"/>';
+    s += '<rect x="112" y="46" width="288" height="176" fill="#d7d2c8"/><rect x="112" y="40" width="288" height="8" fill="#b8b1a4"/>';
+    for (let y = 58; y < 200; y += 22) for (let x = 120; x < 400; x += 20) s += '<rect x="' + x + '" y="' + y + '" width="12" height="14" fill="#5b7088"/>';
+    s += '<circle cx="138" cy="166" r="22" fill="#3e8f4e"/><circle cx="154" cy="150" r="18" fill="#4aa35a"/><path d="M144 222 V176" stroke="#6b4423" stroke-width="6"/>';
+    return s + ground("#c9c2b4");
+  }
+  if (id === "taranaki") {
+    let s = '<rect width="400" height="240" fill="url(#stBeachSky)"/><path d="M6 206 Q150 150 200 34 Q250 150 394 206 Z" fill="#5e7a9a"/><path d="M168 82 Q186 52 200 34 Q214 52 232 82 L222 76 L212 88 L200 74 L188 90 L178 76 Z" fill="#fff"/>';
+    s += '<path d="M0 176 Q100 160 200 178 T400 170 V222 H0 Z" fill="#6aa84f"/><path d="M0 196 Q100 184 200 198 T400 190" stroke="#4e8a3a" stroke-width="3" fill="none"/>';
+    s += '<g transform="translate(130 190)"><ellipse rx="11" ry="6" fill="#fff"/><circle cx="-4" cy="-1" r="2.4" fill="#1d1d24"/><circle cx="4" cy="2" r="2.2" fill="#1d1d24"/><ellipse cx="11" cy="-3" rx="4" ry="3.4" fill="#fff"/><path d="M-7 5 v5 M6 5 v5" stroke="#1d1d24" stroke-width="2"/></g>';
+    return s + ground("#8a7a5a");
+  }
+  if (id === "edbay") {
+    let s = '<rect width="400" height="240" fill="#e6eef3"/><rect y="150" width="400" height="72" fill="#d6e2ea"/><path d="M0 150 H400" stroke="rgba(0,0,0,.1)" stroke-width="2"/><path d="M104 14 H400" stroke="#9aa1ab" stroke-width="4"/>';
+    s += '<path d="M106 16 V200 Q114 196 120 200 V16 M120 16 V200 Q128 196 134 200 V16 M134 16 V200 Q142 196 148 200 V16" fill="#7fb3d5" stroke="#6a9fc3" stroke-width="1.5"/>';
+    s += '<rect x="190" y="28" width="90" height="16" rx="2" fill="#e03a2f"/><text x="235" y="40" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="10" fill="#fff">RESUS 2</text>';
+    s += '<rect x="300" y="24" width="56" height="40" rx="4" fill="#1d1d24"/><path d="M304 46 H316 L320 36 L325 56 L330 44 H352" stroke="#3dff7a" stroke-width="2" fill="none"/><text x="340" y="34" font-family="Arial, sans-serif" font-size="8" font-weight="700" fill="#ffd23f">82</text>';
+    s += '<rect x="20" y="40" width="14" height="40" rx="3" fill="#fff" stroke="#c9cfd8" stroke-width="2"/><circle cx="27" cy="54" r="4" fill="#3dae55"/>';
+    return s + ground("#b8c4cc");
+  }
+  if (id === "volcano") {
+    let s = '<rect width="400" height="240" fill="url(#stVolcanoSky)"/>';
+    [[132, 34, 22], [112, 20, 18], [152, 14, 20], [134, 0, 18], [100, 40, 14], [166, 36, 15]].forEach(([x, y, r]) => { s += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#4a3a3a" opacity=".9"/>'; });
+    s += '<path d="M-60 222 L110 66 H154 L330 222 Z" fill="#5a3a30"/><path d="M110 66 H154 L148 72 H116 Z" fill="#2a1d1a"/><ellipse cx="132" cy="66" rx="22" ry="5" fill="#ff7a1a"/><ellipse cx="132" cy="65" rx="12" ry="2.6" fill="#ffd23f"/>';
+    s += '<path d="M122 70 Q104 100 94 136 Q86 166 72 196 M142 70 Q154 94 162 120" stroke="#ff7a1a" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M122 70 Q104 100 94 136" stroke="#ffd23f" stroke-width="2" fill="none"/>';
+    [[116, 50, 5], [150, 44, 4], [134, 30, 4], [104, 58, 3]].forEach(([x, y, r]) => { s += '<circle class="st-glow" cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#ff9a1a"/>'; });
+    return s + ground("#2a1f1c", "#ff7a1a");
+  }
+  if (id === "moon") {
+    let s = '<rect width="400" height="240" fill="#05050f"/>';
+    for (let i = 0; i < 44; i++) s += '<circle cx="' + ((i * 83) % 400) + '" cy="' + ((i * 41) % 160) + '" r="' + (i % 4 ? 0.9 : 1.6) + '" fill="#fff" opacity="' + (i % 3 ? 0.6 : 1) + '"/>';
+    s += '<g transform="translate(56 -8)"><circle cx="80" cy="54" r="22" fill="#2f7fd8"/><path d="M66 42 Q76 36 82 46 Q76 56 66 52 Z M86 60 Q96 54 100 64 Q92 74 84 68 Z" fill="#3fae4f"/><ellipse cx="80" cy="44" rx="16" ry="4" fill="#fff" opacity=".5"/></g>';
+    s += '<path d="M0 178 Q100 166 200 176 Q300 186 400 172 V240 H0 Z" fill="#a3a1ab"/>';
+    [[40, 200, 16, 4], [150, 214, 22, 5], [260, 196, 14, 3.5], [340, 210, 18, 4], [110, 186, 10, 2.6]].forEach(([x, y, rx, ry]) => { s += '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="#8b8995"/><ellipse cx="' + x + '" cy="' + (y - 1) + '" rx="' + (rx * 0.8) + '" ry="' + (ry * 0.6) + '" fill="#7a7884"/>'; });
+    return s + '<path d="M120 50 l4 0" stroke="#fff" stroke-width="0"/>';
+  }
+  return null;
+}
+
+/* ---------- weather and time of day: "under" sits over the background, "over" sits over everything ---------- */
+function stSky(id, where) {
+  if (!id) return "";
+  if (where === "under") {
+    if (id === "rain") return '<rect width="400" height="240" fill="#4a5668" opacity=".3"/><g fill="#8a94a3" opacity=".9"><ellipse cx="60" cy="6" rx="60" ry="18"/><ellipse cx="170" cy="0" rx="70" ry="18"/><ellipse cx="300" cy="6" rx="80" ry="20"/></g>';
+    if (id === "rainbowsky") { let s = ""; RAINBOW6.forEach((c, i) => { const r = 196 - i * 7; s += '<path d="M' + (150 - r) + ' 230 A' + r + ' ' + r + ' 0 0 1 ' + (150 + r) + ' 230" stroke="' + c + '" stroke-width="7.5" fill="none" opacity=".7"/>'; }); return s; }
+    if (id === "night") { let s = '<rect width="400" height="240" fill="#0b1030" opacity=".6"/>'; for (let i = 0; i < 26; i++) s += '<circle cx="' + ((i * 97) % 400) + '" cy="' + ((i * 29) % 90) + '" r="' + (i % 4 ? 0.9 : 1.6) + '" fill="#fff"/>'; return s + '<path d="M352 22 a14 14 0 1 0 12 22 a11 11 0 1 1 -12 -22 Z" fill="#f4f1d8"/>'; }
+    if (id === "sunrise") return '<rect width="400" height="240" fill="url(#stSunriseG)" opacity=".6"/><circle cx="40" cy="132" r="34" fill="#ffd27a" opacity=".85"/><circle cx="40" cy="132" r="50" fill="#ffd27a" opacity=".25"/>';
+    return "";
+  }
+  if (id === "rain") { let s = '<g class="st-rain" stroke="#cfe3f5" stroke-width="1.6" stroke-linecap="round" opacity=".8">'; for (let i = 0; i < 46; i++) { const x = (i * 53) % 420, y = (i * 37) % 250 - 10; s += '<path d="M' + x + ' ' + y + ' l-4 12"/>'; } return s + "</g>"; }
+  if (id === "snowfall") { let s = ""; for (let i = 0; i < 30; i++) s += '<circle class="st-snow" style="animation-delay:-' + (i * 0.37).toFixed(2) + 's" cx="' + ((i * 61) % 400) + '" cy="' + ((i * 43) % 160) + '" r="' + (i % 3 ? 1.8 : 2.6) + '" fill="#fff"/>'; return s; }
+  return "";
+}
+
+/* ---------- the station building (shows at the station garage) ---------- */
+function stationName() {
+  let n = "";
+  try { n = typeof cfg.name === "function" ? cfg.name() : (cfg.name || ""); } catch (e) { n = ""; }
+  n = String(n || "").trim().split(/\s+/)[0] || "";
+  return (n ? n + "'s station" : "Your station").toUpperCase();
+}
+function streakNow() { try { const v = typeof cfg.streak === "function" ? cfg.streak() : null; return v == null ? null : Math.max(0, Math.round(v)); } catch (e) { return null; } }
+const BADGE_COL = { badge_first: "#d98c4a", badge_ten: "#c7ccd2", badge_weak: "#e03a2f", badge_all: "#f6c90e" };
+function stStation(eq) {
+  let s = "";
+  if (eq.ssign) { const t = stationName(), fs = Math.min(12, 150 / (t.length * 0.66)); s += '<rect x="196" y="31" width="168" height="22" rx="4" fill="#1e4d3a" stroke="#d9a514" stroke-width="2"/><path d="M220 31 V26 M340 31 V26" stroke="#7a7f88" stroke-width="2"/><text x="280" y="' + (42 + fs * 0.36).toFixed(1) + '" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="' + fs.toFixed(1) + '" letter-spacing=".5" fill="#fff">' + esc(t) + '</text>'; }
+  if (eq.sboard) {
+    const n = streakNow();
+    s += '<rect x="104" y="28" width="46" height="42" rx="2" fill="#fff" stroke="#9aa1ab" stroke-width="2.5"/><path d="M106 72 H148" stroke="#9aa1ab" stroke-width="3"/><rect x="118" y="69" width="8" height="3" rx="1" fill="#e03a2f"/>';
+    s += n == null ? '<text x="127" y="53" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="9" fill="#2557d6">KIA ORA</text>'
+                   : '<text x="127" y="39" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="6.4" fill="#2557d6">STREAK</text><text x="127" y="58" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="' + (n > 99 ? 13 : 17) + '" fill="#e03a2f">' + n + '</text><text x="127" y="66" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="5.4" fill="#2557d6">' + (n === 1 ? "DAY" : "DAYS") + '</text>';
+  }
+  if (eq.scab) {
+    s += '<rect x="104" y="78" width="46" height="56" rx="3" fill="#8a5a32"/><rect x="108" y="82" width="38" height="48" fill="#cfe6f2" opacity=".6"/><path d="M108 106 H146" stroke="#6b4423" stroke-width="2.5"/>';
+    s += '<path d="M120 88 H134 Q134 100 127 101 Q120 100 120 88 Z" fill="url(#stGold)"/><path d="M120 90 Q115 90 116 94 Q118 97 121 96 M134 90 Q139 90 138 94 Q136 97 133 96" stroke="#d9a514" stroke-width="1.5" fill="none"/><rect x="124" y="100" width="6" height="4" fill="#d9a514"/>';
+    const got = (wallet && wallet.badges) || [];
+    ["badge_first", "badge_ten", "badge_weak", "badge_all"].forEach((b, i) => { s += got.indexOf(b) >= 0 ? '<circle cx="' + (113 + i * 9.4).toFixed(1) + '" cy="119" r="3.8" fill="' + BADGE_COL[b] + '" stroke="rgba(0,0,0,.3)" stroke-width="1"/>' : '<circle cx="' + (113 + i * 9.4).toFixed(1) + '" cy="119" r="3.8" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1" stroke-dasharray="1.5 1.5"/>'; });
+    s += '<path d="M110 84 L118 128" stroke="#fff" stroke-width="2" opacity=".55"/>';
+  }
+  if (eq.slounge === "couch") s += '<rect x="-6" y="160" width="118" height="28" rx="10" fill="#7d52c9"/><rect x="-6" y="180" width="118" height="30" rx="8" fill="#6b3fb8"/><path d="M34 182 V206 M72 182 V206" stroke="#5e2fa6" stroke-width="2"/><rect x="-12" y="170" width="18" height="42" rx="7" fill="#5e2fa6"/><rect x="100" y="170" width="18" height="42" rx="7" fill="#5e2fa6"/><path d="M4 212 V222 M98 212 V222" stroke="#3a2a1a" stroke-width="4"/>';
+  if (eq.slounge === "pooltable") s += '<path d="M2 170 L102 170 L112 184 L-8 184 Z" fill="#1f7a4d" stroke="#6b4423" stroke-width="4" stroke-linejoin="round"/><rect x="-10" y="184" width="124" height="10" fill="#6b4423"/><path d="M4 194 V222 M100 194 V222" stroke="#5a3518" stroke-width="7"/><g><circle cx="30" cy="178" r="3.4" fill="#fff"/><circle cx="60" cy="176" r="3.4" fill="#e03a2f"/><circle cx="66" cy="180" r="3.4" fill="#ffd23f"/><circle cx="72" cy="176" r="3.4" fill="#2557d6"/><circle cx="66" cy="172" r="3.4" fill="#17171c"/></g>';
+  if (eq.scoffee) s += '<rect x="100" y="166" width="54" height="6" rx="1" fill="#b5835a"/><path d="M104 172 V222 M150 172 V222" stroke="#8a5a32" stroke-width="4"/><rect x="112" y="136" width="30" height="30" rx="3" fill="#2b2b33"/><rect x="116" y="140" width="22" height="6" rx="1" fill="#e03a2f"/><rect x="122" y="150" width="10" height="5" fill="#5b6068"/><rect x="121" y="157" width="12" height="9" rx="1" fill="#fff"/><path d="M124 132 q-3 -6 1 -10 M131 132 q-3 -6 1 -10" stroke="#c9c9d3" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+  return s;
+}
+function stDoor(id) {
+  if (id === "door_red") { let s = '<rect x="150" y="26" width="250" height="196" fill="#c8253a"/>'; for (let y = 34; y < 222; y += 10) s += '<path d="M154 ' + y + ' H396" stroke="#a81e30" stroke-width="2"/>'; return s; }
+  if (id === "door_rainbow") { let s = ""; RAINBOW6.forEach((c, i) => { s += '<rect x="150" y="' + (26 + i * 196 / 6).toFixed(1) + '" width="250" height="' + (196 / 6 + 0.5).toFixed(1) + '" fill="' + c + '"/>'; }); for (let y = 34; y < 222; y += 10) s += '<path d="M154 ' + y + ' H396" stroke="rgba(0,0,0,.12)" stroke-width="2"/>'; return s; }
+  if (id === "door_glass") return '<rect x="150" y="26" width="250" height="196" fill="#9aa3ad"/><rect x="156" y="32" width="116" height="190" fill="#bfe0f0"/><rect x="278" y="32" width="116" height="190" fill="#bfe0f0"/><path d="M170 40 L200 40 L160 110 Z M292 40 L322 40 L282 110 Z" fill="#fff" opacity=".45"/><path d="M268 120 V150 M282 120 V150" stroke="#5b6068" stroke-width="4" stroke-linecap="round"/>';
+  return null;
+}
+
+/* ---------- sounds for the horn ---------- */
+let kitAudio = null;
+function hornPlay(id) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    kitAudio = kitAudio || new AC();
+    if (kitAudio.state === "suspended") kitAudio.resume();
+    const ac = kitAudio, t0 = ac.currentTime + 0.02;
+    const out = ac.createGain(); out.gain.setValueAtTime(0.0001, t0); out.connect(ac.destination);
+    const env = (on, off, v) => { out.gain.setValueAtTime(0.0001, on); out.gain.exponentialRampToValueAtTime(v, on + 0.03); out.gain.setValueAtTime(v, Math.max(on + 0.04, off - 0.05)); out.gain.exponentialRampToValueAtTime(0.0001, off); };
+    const osc = (type) => { const o = ac.createOscillator(); o.type = type; o.connect(out); return o; };
+    id = id || "hornstd";
+    if (id === "wail") { const o = osc("sawtooth"); o.frequency.setValueAtTime(600, t0); o.frequency.linearRampToValueAtTime(1250, t0 + 0.8); o.frequency.linearRampToValueAtTime(600, t0 + 1.6); env(t0, t0 + 1.6, 0.06); o.start(t0); o.stop(t0 + 1.7); return; }
+    if (id === "yelp") { const o = osc("sawtooth"); for (let i = 0; i < 7; i++) { o.frequency.setValueAtTime(700, t0 + i * 0.2); o.frequency.linearRampToValueAtTime(1400, t0 + i * 0.2 + 0.18); } env(t0, t0 + 1.4, 0.06); o.start(t0); o.stop(t0 + 1.45); return; }
+    if (id === "kazoo") {
+      const o = osc("sawtooth"), lfo = ac.createOscillator(), depth = ac.createGain(); lfo.frequency.value = 7; depth.gain.value = 9; lfo.connect(depth); depth.connect(o.frequency);
+      [[392, 0, 0.2], [392, 0.24, 0.2], [440, 0.48, 0.2], [523, 0.72, 0.55]].forEach(([f, at, d]) => { o.frequency.setValueAtTime(f, t0 + at); env(t0 + at, t0 + at + d, 0.07); });
+      o.start(t0); lfo.start(t0); o.stop(t0 + 1.35); lfo.stop(t0 + 1.35); return;
+    }
+    if (id === "quack") {
+      const f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1100; f.Q.value = 2; out.disconnect(); out.connect(f); f.connect(ac.destination);
+      const o = osc("square");
+      [0, 0.32].forEach(at => { o.frequency.setValueAtTime(420, t0 + at); o.frequency.exponentialRampToValueAtTime(240, t0 + at + 0.2); env(t0 + at, t0 + at + 0.22, 0.25); });
+      o.start(t0); o.stop(t0 + 0.6); return;
+    }
+    const o = osc("triangle");
+    for (let i = 0; i < 4; i++) { o.frequency.setValueAtTime(960, t0 + i * 0.36); o.frequency.setValueAtTime(770, t0 + i * 0.36 + 0.18); }
+    env(t0, t0 + 1.44, 0.12); o.start(t0); o.stop(t0 + 1.5);
+  } catch (e) {}
+}
+
+/* ---------- shop tiles for things that aren't pictures ---------- */
+function hornArt(id) {
+  const waves = { hornstd: 2, wail: 3, yelp: 3, kazoo: 2, quack: 1 }[id] || 2;
+  let s = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M18 40 H32 L52 24 V76 L32 60 H18 Z" fill="#5b2ea6"/>';
+  for (let i = 0; i < waves; i++) s += '<path d="M' + (60 + i * 9) + ' ' + (38 - i * 6) + ' Q' + (68 + i * 11) + ' 50 ' + (60 + i * 9) + ' ' + (62 + i * 6) + '" stroke="#5b2ea6" stroke-width="5" fill="none" stroke-linecap="round"/>';
+  if (id === "quack") s += '<g transform="translate(78 74) scale(.5)"><ellipse cx="0" cy="10" rx="20" ry="12" fill="#ffd23f"/><circle cx="12" cy="-4" r="10" fill="#ffd23f"/><path d="M20 -4 Q30 -2 20 2 Z" fill="#f39a1e"/><circle cx="14" cy="-6" r="2" fill="#222"/></g>';
+  if (id === "kazoo") s += '<rect x="60" y="72" width="30" height="10" rx="5" fill="#e03a2f"/>';
+  return s + "</svg>";
+}
+function titleArt(it) {
+  const t = it ? it.name : "No title", fs = Math.min(12, 98 / (t.length * 0.6));
+  return '<svg viewBox="0 0 120 72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="4" y="20" width="112" height="32" rx="16" fill="' + (it ? it.col : "#9aa0a8") + '"/><text x="60" y="' + (36 + fs * 0.36).toFixed(1) + '" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="' + fs.toFixed(1) + '" fill="#fff">' + esc(t) + '</text></svg>';
+}
+function freezeArt() {
+  let s = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M50 14 Q72 40 64 60 Q74 54 74 44 Q86 64 74 80 Q64 92 50 92 Q30 92 24 74 Q20 58 34 44 Q34 56 42 60 Q34 36 50 14 Z" fill="#f39a1e"/>';
+  s += '<g stroke="#38c6f4" stroke-width="5" stroke-linecap="round"><path d="M50 40 V84 M31 51 L69 73 M69 51 L31 73"/></g><g stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M50 40 V84 M31 51 L69 73 M69 51 L31 73"/></g>';
+  return s + "</svg>";
+}
+
 // prices: everything is half its original price (rounded to the nearest 5)
 ST_ITEMS.forEach(it => { if (it.price) it.price = Math.max(5, Math.round(it.price / 10) * 5); });
 const ST_BY_ID = {};
 ST_ITEMS.forEach(it => { ST_BY_ID[it.id] = it; });
-const ST_DEFAULT = { top: "tee", legs: "trousers", feet: "boots", laces: "blacklaces", vehicle: "roadamb", livery: "classic", lights: "stdlights", wheels: "stdwheels", bg: "garage" };
+const ST_DEFAULT = { top: "tee", legs: "trousers", feet: "boots", laces: "blacklaces", vehicle: "roadamb", livery: "classic", lights: "stdlights", wheels: "stdwheels", bg: "garage", horn: "hornstd" };
 const ST_DEFAULT_PERIOP = { role: "periop", hat: "theatrecap", top: "theatrescrubs", legs: "scrubpants", feet: "clogs", laces: "blacklaces", tlight: "stdlight", ttable: "stdtable", tmon: "stdmon", bg: "theatregreen" };
 
 function stItemSvg(id, ctx) {
@@ -484,6 +1008,7 @@ function stChar(eq) {
   if (back && back.front) s += back.front;
   s += stItemSvg(eq.neck);
   s += stItemSvg(eq.taonga);
+  s += stItemSvg(eq.badge);
   s += stItemSvg(eq.music);
   if (hand && !hand.behind) s += stItemSvg(eq.hand);
   const glove = eq.gloves && ST_BY_ID[eq.gloves] && ST_BY_ID[eq.gloves].hand;
@@ -491,6 +1016,7 @@ function stChar(eq) {
   s += '<circle cx="33" cy="305" r="14" fill="' + handCol + '"/><circle cx="167" cy="305" r="14" fill="' + handCol + '"/>';
   s += glove ? '<path d="M24 292 L42 292 M158 292 L176 292" stroke="' + glove + '" stroke-width="7" stroke-linecap="round"/>' : '<path d="M160 300 q6 -4 12 0 M26 300 q6 -4 12 0" stroke="' + SKIN_D + '" stroke-width="2" fill="none"/>';
   s += '<use href="#stHead" x="15" y="0"/>';
+  s += stItemSvg(eq.face) + stItemSvg(eq.teeth) + stItemSvg(eq.ears);
   s += stItemSvg(eq.hair);
   s += stItemSvg(eq.mask);
   s += stItemSvg(eq.eyes);
@@ -501,6 +1027,7 @@ function stChar(eq) {
 /* the ambulance, drawn straight into scene coordinates */
 const AMB_BODY = "M174 90 Q168 90 168 96 L168 204 L392 204 L392 158 Q392 149 386 142 L364 110 Q358 103 348 103 L348 96 Q348 90 342 90 Z";
 function stLivery(id) {
+  const more = stLiveryMore(id); if (more) return more;
   const band = (y, h, col) => '<rect x="160" y="' + y + '" width="240" height="' + h + '" fill="' + col + '"/>';
   if (id === "battenburg") {
     let s = band(80, 130, "#e3ec2c");
@@ -531,7 +1058,7 @@ function stLivery(id) {
 const HELI_BODY = "M232 128 Q238 112 268 110 L320 110 Q352 112 362 140 Q370 164 360 186 Q354 194 340 194 L250 194 Q236 194 232 180 L232 156 L178 146 L170 128 L166 118 L176 118 L186 134 L232 140 Z";
 const PLANE_BODY = "M160 150 Q160 138 176 137 L352 139 Q388 143 396 162 Q388 182 352 185 L176 185 Q160 185 160 172 Z M162 140 L174 84 L198 84 L214 140 Z";
 function stAirText(t, x, y, size, col) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="' + size + '" letter-spacing=".8" fill="' + col + '">' + t + '</text>'; }
-function stLiveryText(liv) { return { battenburg: "#1d6b3a", racing: "#2557d6", pink: "#b0186a", flames: "#f6d31c", rainbow: "#ffffff", galaxy: "#ffffff", gold: "#7a5806" }[liv] || "#1d6b3a"; }
+function stLiveryText(liv) { return LIVERY_TEXT_MORE[liv] || { battenburg: "#1d6b3a", racing: "#2557d6", pink: "#b0186a", flames: "#f6d31c", rainbow: "#ffffff", galaxy: "#ffffff", gold: "#7a5806" }[liv] || "#1d6b3a"; }
 function stGlow(eq, cx, rx) {
   if (!eq.glow) return "";
   const gc = { pinkglow: "#ff4fb0", greenglow: "#3dff7a" }[eq.glow];
@@ -586,8 +1113,9 @@ function stPlane(eq) {
 function stAmb(eq) {
   if (eq.vehicle === "heli") return stHeli(eq);
   if (eq.vehicle === "plane") return stPlane(eq);
+  if (ST_VEH[eq.vehicle]) return ST_VEH[eq.vehicle](eq);
   const liv = eq.livery || "classic";
-  const textCol = { battenburg: "#1d6b3a", racing: "#2557d6", pink: "#b0186a", flames: "#f6d31c", rainbow: "#ffffff", galaxy: "#ffffff", gold: "#7a5806" }[liv] || "#1d6b3a";
+  const textCol = stLiveryText(liv);
   let s = "";
   // underglow
   if (eq.glow) {
@@ -597,6 +1125,7 @@ function stAmb(eq) {
   }
   // roof items that sit behind the box (surfboards on a rack)
   if (eq.roof === "rack") s += '<path d="M190 90 V82 M320 90 V82" stroke="#555" stroke-width="4"/><rect x="180" y="78" width="150" height="5" rx="2" fill="#444"/><path d="M176 72 Q260 60 344 72 Q260 80 176 72 Z" fill="#17a2b8" stroke="#0f7e8f" stroke-width="2"/><path d="M186 64 Q262 52 336 64 Q262 72 186 64 Z" fill="#ff8f3d" stroke="#d96a1b" stroke-width="2"/>';
+  s += stAmbMore(eq, "behind");
   s += stFlagOnAmb(eq);
   // body + paint
   s += '<g clip-path="url(#stAmbClip)">' + stLivery(liv) + '</g>';
@@ -632,6 +1161,7 @@ function stAmb(eq) {
   // roof items in front
   if (eq.roof === "antlers") s += '<g stroke="#7a4b23" stroke-width="4" stroke-linecap="round" fill="none"><path d="M318 82 Q312 62 300 56 M312 68 L304 70 M306 60 Q310 52 306 46"/><path d="M332 82 Q338 62 350 56 M338 68 L346 70 M344 60 Q340 52 344 46"/></g><circle cx="394" cy="168" r="6" fill="#e8121f"/><circle cx="392" cy="166" r="2" fill="#ff9a9a"/>';
   if (eq.roof === "balloons") s += '<path d="M200 90 Q196 70 190 46 M210 90 Q212 66 214 40 M220 90 Q228 70 238 50" stroke="#666" stroke-width="1.2" fill="none"/><ellipse cx="190" cy="36" rx="11" ry="13" fill="#ff5fa2"/><ellipse cx="214" cy="30" rx="11" ry="13" fill="#ffd23f"/><ellipse cx="238" cy="40" rx="11" ry="13" fill="#38c6f4"/>';
+  s += stAmbMore(eq, "front");
   if (eq.roof === "duck") s += '<g transform="translate(240 50)"><ellipse cx="0" cy="26" rx="38" ry="16" fill="#ffd23f"/><circle cx="20" cy="2" r="16" fill="#ffd23f"/><path d="M34 2 Q48 4 34 10 Z" fill="#f39a1e"/><circle cx="24" cy="-2" r="3" fill="#222"/><path d="M-36 20 Q-48 10 -40 4 Q-30 14 -30 22 Z" fill="#f6c90e"/><path d="M-10 22 Q4 34 14 24" stroke="#e8b80a" stroke-width="3" fill="none"/></g>';
   return s;
 }
@@ -685,7 +1215,9 @@ function stTheatre(eq) {
   return s;
 }
 
-function stBg(id) {
+function stBg(id, eq) {
+  eq = eq || {};
+  const more = stBgMore(id); if (more) return more;
   const wall = (w, lower, floor) => '<rect width="400" height="240" fill="' + w + '"/><rect y="150" width="400" height="72" fill="' + lower + '"/><path d="M0 150 H400" stroke="rgba(0,0,0,.12)" stroke-width="2"/><rect y="222" width="400" height="18" fill="' + floor + '"/><path d="M0 223 H400" stroke="rgba(0,0,0,.18)" stroke-width="2"/>';
   const clock = '<circle cx="128" cy="48" r="13" fill="#fff" stroke="#8a9099" stroke-width="2.5"/><path d="M128 48 V39 M128 48 L134 51" stroke="#333" stroke-width="2" stroke-linecap="round"/>';
   const doorSign = '<rect x="112" y="78" width="32" height="12" rx="2" fill="#e03a2f"/><text x="128" y="87" text-anchor="middle" font-family="Arial, sans-serif" font-size="6" font-weight="900" fill="#fff">THEATRE</text>';
@@ -729,15 +1261,20 @@ function stBg(id) {
     return s;
   }
   // station garage
-  let s = '<rect width="400" height="240" fill="#dfe3ea"/><rect x="150" y="26" width="250" height="196" fill="#c9cfd8"/>';
-  for (let y = 34; y < 222; y += 10) s += '<path d="M154 ' + y + ' H396" stroke="#b7bec9" stroke-width="2"/>';
-  s += '<rect x="150" y="20" width="250" height="10" fill="#a9b1bd"/><rect x="112" y="44" width="30" height="40" rx="3" fill="#fff" stroke="#b7bec9" stroke-width="2"/><path d="M117 54 H137 M117 62 H133 M117 70 H136" stroke="#c9cfd8" stroke-width="3"/>';
-  s += '<rect x="116" y="112" width="24" height="28" rx="3" fill="#1f7a4d"/><path d="M128 118 V134 M120 126 H136" stroke="#fff" stroke-width="4"/>';
+  let s = '<rect width="400" height="240" fill="#dfe3ea"/>';
+  const door = stDoor(eq.sdoor);
+  if (door) s += door;
+  else { s += '<rect x="150" y="26" width="250" height="196" fill="#c9cfd8"/>'; for (let y = 34; y < 222; y += 10) s += '<path d="M154 ' + y + ' H396" stroke="#b7bec9" stroke-width="2"/>'; }
+  s += '<rect x="150" y="20" width="250" height="10" fill="#a9b1bd"/>';
+  if (!eq.sboard) s += '<rect x="112" y="44" width="30" height="40" rx="3" fill="#fff" stroke="#b7bec9" stroke-width="2"/><path d="M117 54 H137 M117 62 H133 M117 70 H136" stroke="#c9cfd8" stroke-width="3"/>';
+  if (!eq.scab) s += '<rect x="116" y="' + (eq.scoffee ? 94 : 112) + '" width="24" height="28" rx="3" fill="#1f7a4d"/><path d="M128 ' + (eq.scoffee ? 100 : 118) + ' V' + (eq.scoffee ? 116 : 134) + ' M120 ' + (eq.scoffee ? 108 : 126) + ' H136" stroke="#fff" stroke-width="4"/>';
+  s += stStation(eq);
   s += '<rect y="222" width="400" height="18" fill="#9aa1a9"/><path d="M0 223 H400" stroke="#7d848d" stroke-width="2"/><path d="M160 232 H400" stroke="#ffd23f" stroke-width="3" stroke-dasharray="18 10"/>';
   return s;
 }
 
 function stBuddy(id) {
+  const more = stBuddyMore(id); if (more) return more;
   if (id === "dog") return '<g transform="translate(128 182)"><path class="st-tail" d="M30 26 Q46 18 44 4" stroke="#b8783e" stroke-width="6" stroke-linecap="round" fill="none"/><ellipse cx="20" cy="30" rx="18" ry="12" fill="#c98a4b"/><rect x="6" y="30" width="7" height="12" rx="3" fill="#c98a4b"/><rect x="26" y="30" width="7" height="12" rx="3" fill="#c98a4b"/><circle cx="4" cy="14" r="12" fill="#c98a4b"/><ellipse cx="-4" cy="18" rx="7" ry="5" fill="#f2d3b0"/><circle cx="-10" cy="16" r="2.6" fill="#222"/><circle cx="2" cy="10" r="2" fill="#222"/><path d="M10 4 Q18 4 14 18 Q8 12 10 4 Z" fill="#8a552c"/><path d="M-6 22 q2 6 5 2" fill="#ff7aa0"/><rect x="0" y="22" width="12" height="4" rx="2" fill="#e03a2f"/></g>';
   if (id === "kiwi") return '<g transform="translate(130 192)"><path d="M14 24 L12 30 M8 30 H16 M24 24 L26 30 M22 30 H30" stroke="#c98a4b" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="20" cy="14" rx="20" ry="13" fill="#7a5532"/><path d="M6 10 q4 4 8 0 M14 16 q4 4 8 0 M24 8 q4 4 8 0" stroke="#5e3f22" stroke-width="2" fill="none"/><circle cx="2" cy="8" r="8" fill="#7a5532"/><circle cx="0" cy="6" r="1.8" fill="#111"/><path d="M-4 9 Q-22 18 -30 22" stroke="#e8d3a8" stroke-width="3" stroke-linecap="round" fill="none"/></g>';
   if (id === "cat") return '<g transform="translate(130 186)"><path class="st-tail" d="M34 34 Q50 30 46 14" stroke="#e08a2e" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="22" cy="28" rx="16" ry="12" fill="#f39a3a"/><circle cx="8" cy="14" r="11" fill="#f39a3a"/><path d="M0 8 L0 -4 L8 4 Z M16 8 L18 -4 L10 4 Z" fill="#f39a3a"/><circle cx="4" cy="13" r="1.8" fill="#222"/><circle cx="12" cy="13" r="1.8" fill="#222"/><path d="M6 18 q2 2 4 0" stroke="#222" stroke-width="1.2" fill="none"/><path d="M18 22 Q22 26 30 22 M16 30 Q22 34 32 30" stroke="#d97a1e" stroke-width="2" fill="none"/></g>';
@@ -749,10 +1286,11 @@ function stScene(eq, opts) {
   opts = opts || {};
   const vb = opts.box || "0 0 400 240";
   let s = '<svg viewBox="' + vb + '" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"' + (opts.label ? ' role="img" aria-label="' + opts.label + '"' : ' aria-hidden="true"') + '>';
-  if (!opts.noBg) s += stBg(eq.bg || "garage");
+  if (!opts.noBg) s += stBg(eq.bg || "garage", eq) + (opts.noSky ? "" : stSky(eq.sky, "under"));
   if (!opts.noAmb) s += eq.role === "periop" ? stTheatre(eq) : stAmb(eq);
   if (!opts.noBuddy) s += stBuddy(eq.buddy) + stBird(eq.bird);
   if (!opts.noChar) s += '<g transform="translate(22 32) scale(0.43)"><g class="st-bob">' + stChar(eq) + '</g></g>';
+  if (!opts.noBg && !opts.noSky) s += stSky(eq.sky, "over");
   return s + "</svg>";
 }
 /* just the paramedic, cropped to a box in their own coordinates (for shop tiles) */
@@ -774,8 +1312,6 @@ function stDefsSvg(headSrc) {
     '<clipPath id="stUJClip"><rect width="30" height="18"/></clipPath>' +
     '<clipPath id="stFlagClip"><rect width="60" height="36"/></clipPath>' +
     '<linearGradient id="stPounamu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd3a8"/><stop offset=".45" stop-color="#2f8a55"/><stop offset="1" stop-color="#17482b"/></linearGradient>' +
-    '<pattern id="stKorowai" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#efe6d2"/><path d="M2 0.5 v5 M7 5 v5" stroke="#2a1d10" stroke-width="1.5" stroke-linecap="round"/><circle cx="5" cy="2" r=".9" fill="#b38a5a"/><circle cx="9.5" cy="8" r=".9" fill="#b38a5a"/></pattern>' +
-    '<pattern id="stTaniko" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#1a1208"/><path d="M0 12 L6 1 L12 12 Z" fill="#f3ead6"/><path d="M3 12 L6 6.5 L9 12 Z" fill="#b3261e"/></pattern>' +
     '<pattern id="stCurls" patternUnits="userSpaceOnUse" width="16" height="16"><path d="M3 8 a5 5 0 1 1 5 5 M11 2 a4 4 0 1 1 4 4" stroke="#3a2a20" stroke-width="2" fill="none"/></pattern>' +
     '<clipPath id="stAmbClip"><path d="' + AMB_BODY + '"/></clipPath>' +
     '<linearGradient id="stGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#f6c90e"/><stop offset="1" stop-color="#b8860b"/></linearGradient>' +
@@ -790,6 +1326,11 @@ function stDefsSvg(headSrc) {
     '<linearGradient id="stSnowSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9d2f5"/><stop offset="1" stop-color="#e8f3fb"/></linearGradient>' +
     '<linearGradient id="stSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ec4e8"/><stop offset="1" stop-color="#1d5f9e"/></linearGradient>' +
     '<linearGradient id="stSpace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07061a"/><stop offset="1" stop-color="#2a1a4d"/></linearGradient>' +
+    '<pattern id="stCheck" patternUnits="userSpaceOnUse" width="20" height="20"><rect width="20" height="20" fill="#c8253a"/><rect width="10" height="20" fill="#1d1d24" opacity=".55"/><rect width="20" height="10" fill="#1d1d24" opacity=".55"/></pattern>' +
+    '<linearGradient id="stSunset" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d1f5e"/><stop offset=".45" stop-color="#c8507a"/><stop offset=".65" stop-color="#f0794a"/><stop offset="1" stop-color="#ffd27a"/></linearGradient>' +
+    '<linearGradient id="stSunriseG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a5c"/><stop offset=".5" stop-color="#ffc27a"/><stop offset="1" stop-color="#ffc27a" stop-opacity="0"/></linearGradient>' +
+    '<linearGradient id="stVolcanoSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0a0a"/><stop offset="1" stop-color="#b3361b"/></linearGradient>' +
+    Object.keys(V_CLIPS).map(k => '<clipPath id="' + k + '"><path d="' + V_CLIPS[k] + '"/></clipPath>').join("") +
     '<filter id="stBlur" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="5"/></filter>' +
     '</defs></svg>';
 }
@@ -807,11 +1348,11 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 // paramedic only: drop theatre items and the theatre slots
 const PARA_ITEMS = ST_ITEMS.filter(it => it.role !== "periop");
 const PERIOP_FIRST = ["theatrecap", "heartcap", "rainbowcap", "loupes", "surgmask", "n95", "rainbowmask", "theatrescrubs", "gown", "leadapron", "scrubpants", "clogs", "rainbowclogs", "shoecovers", "forceps", "tray"];
-const KIT_TABS = { para: "Paramedic", amb: "Vehicle", scene: "Scene" };
+const KIT_TABS = { para: "Paramedic", amb: "Vehicle", scene: "Scene", station: "Station" };
 const KIT_CROP = {
   hair: "-14 -72 228 300", hat: "-12 -78 224 196", eyes: "22 34 156 104", mask: "22 70 156 130", top: "12 176 176 160", legs: "24 300 152 148",
   feet: "26 384 148 60", laces: "26 384 148 60", neck: "34 180 132 136", taonga: "44 192 112 112", music: "-10 160 230 230",
-  hand: "56 150 182 290", gloves: "-4 248 208 100", back: "-36 140 272 310"
+  hand: "56 150 182 290", gloves: "-4 248 208 100", back: "-36 140 272 310", face: "30 64 140 110", ears: "4 110 58 58", teeth: "70 112 64 64", badge: "96 214 68 68"
 };
 const KIT_AMB_BOX = "156 12 248 216";
 
@@ -819,7 +1360,7 @@ let cfg = { appId: "app", title: "Your station", backPay: null };
 let KEY = "station.app.v1", wallet = null, kitReady = false;
 let tab = "para", trying = null, roundCredits = 0, hidden = true, homeEls = [];
 
-function owns(id) { const it = ST_BY_ID[id]; return !!it && (it.price === 0 || wallet.own.indexOf(id) >= 0); }
+function owns(id) { const it = ST_BY_ID[id]; if (!it || it.consumable) return false; if (it.badge) return wallet.badges.indexOf(id) >= 0; return it.price === 0 || wallet.own.indexOf(id) >= 0; }
 function eq() { return wallet.eq; }
 function save() { kitStore(KEY, JSON.stringify(wallet)); }
 
@@ -827,6 +1368,10 @@ function loadWallet() {
   wallet = { c: 0, e: 0, own: [], eq: {}, bp: 0 };
   try { const w = JSON.parse(kitLoad(KEY) || "null"); if (w && typeof w === "object") wallet = Object.assign(wallet, w); } catch (e) {}
   if (!Array.isArray(wallet.own)) wallet.own = [];
+  if (!Array.isArray(wallet.badges)) wallet.badges = [];
+  wallet.fz = Math.max(0, Math.round(wallet.fz || 0));
+  // the korowai has left the shop: give back what it cost
+  if (wallet.own.indexOf("korowai") >= 0) { wallet.own = wallet.own.filter(id => id !== "korowai"); wallet.c += 250; wallet.refund = 250; }
   const e = Object.assign({}, ST_DEFAULT, wallet.eq || {});
   e.role = "para";
   Object.keys(e).forEach(slot => {
@@ -860,94 +1405,141 @@ function earn(n, why) {
   if (why) toast("+" + n + " credits " + why + ".");
   paintCredits(); paintHome();
 }
-function paintCredits() { document.querySelectorAll(".stk-credits").forEach(el => { el.textContent = fmt(wallet.c); }); }
+function paintCredits() {
+  document.querySelectorAll(".stk-credits").forEach(el => { el.textContent = fmt(wallet.c); });
+  const rk = $k("stkRank"), ti = wallet && ST_BY_ID[wallet.eq.title];
+  if (rk) { rk.hidden = !ti; if (ti) { rk.textContent = ti.name; rk.style.background = ti.col; } }
+}
 
 /* ---------- shop ---------- */
 function eqWith(id) { const e = Object.assign({}, wallet.eq); if (id) e[ST_BY_ID[id].slot] = id; return e; }
 function slotTab(slot) { const t = ST_SLOTS[slot].tab; return t === "theatre" ? null : t; }
+const FULL_TILES = ["bg", "buddy", "sky", "sdoor", "ssign", "sboard", "scab", "scoffee", "slounge"];
+const STATION_BOX = { sdoor: "150 0 250 150", ssign: "188 14 180 108", sboard: "84 20 90 54", scab: "80 70 110 66", scoffee: "62 120 160 96", slounge: "-16 140 150 90" };
 function preview(id, slot) {
+  const it = id && ST_BY_ID[id];
+  if (slot === "horn") return hornArt(id);
+  if (slot === "title") return titleArt(it);
+  if (slot === "freeze") return freezeArt();
   const e = id ? eqWith(id) : Object.assign({}, wallet.eq, { [slot]: null });
   const t = slotTab(slot);
   if (slot === "flag" && id) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 72 56" aria-hidden="true">' + stFlagArt(id) + '</svg>';
   if (t === "para") {
     if (slot === "laces") { const f = ST_BY_ID[e.feet]; if (!f || !f.laces) e.feet = "boots"; }
-    return stCharOnly(e, KIT_CROP[slot] || "-30 -70 260 520");
+    return stCharOnly(e, (it && it.crop) || KIT_CROP[slot] || "-30 -70 260 520");
   }
   if (t === "amb") return stScene(e, { box: KIT_AMB_BOX, noBg: true, noChar: true, noBuddy: true });
+  if (t === "station") return stScene(Object.assign({}, e, { bg: "garage", sky: null }), { box: STATION_BOX[slot] || "0 0 400 240", noAmb: true, noChar: true, noBuddy: true });
   if (slot === "buddy") return stScene(e, { box: "96 146 106 92", noAmb: true, noChar: true });
   if (slot === "bird") return stScene(Object.assign({}, e, { buddy: null }), { box: id ? ST_BY_ID[id].box : "100 16 104 104", noAmb: true, noChar: true });
   return stScene(e, { noChar: true, noBuddy: true });
 }
 function paintStage() {
-  const e = trying ? eqWith(trying) : wallet.eq;
+  const e = trying ? eqWith(trying) : Object.assign({}, wallet.eq);
+  if (tab === "station") e.bg = "garage";
   $k("stkStage").innerHTML = stScene(e, { label: "Your paramedic and vehicle" });
   const bar = $k("stkBuy");
   $k("stkOverlay").classList.toggle("buying", !!trying);
   if (!trying) { bar.hidden = true; return; }
   const it = ST_BY_ID[trying], t = slotTab(it.slot);
-  const box = t === "para" ? "0 2 140 232" : t === "amb" ? "150 10 254 222" : it.slot === "buddy" ? "70 110 200 125" : "0 0 400 240";
+  const box = t === "para" ? "0 2 140 232" : t === "amb" ? "150 10 254 222" : t === "station" ? "86 0 314 224" : it.slot === "buddy" ? "70 110 200 125" : "0 0 400 240";
   const pv = $k("stkBuyPv"), bx = box.split(" ").map(Number);
-  pv.style.aspectRatio = bx[2] + " / " + bx[3];
-  pv.innerHTML = stScene(e, { box: box });
+  if (["horn", "title", "freeze"].indexOf(it.slot) >= 0) { pv.style.aspectRatio = "1 / 1"; pv.innerHTML = preview(it.id, it.slot); }
+  else { pv.style.aspectRatio = bx[2] + " / " + bx[3]; pv.innerHTML = stScene(e, { box: box }); }
   const short = it.price - wallet.c;
   bar.hidden = false;
   $k("stkBuyName").textContent = it.name;
-  $k("stkBuyPrice").textContent = fmt(it.price) + " credits";
+  $k("stkBuyPrice").textContent = it.badge ? "Earned, not bought" : fmt(it.price) + " credits";
   const btn = $k("stkBuyBtn");
+  if (it.badge) { btn.disabled = true; btn.textContent = "Earn it in the app"; $k("stkBuyNote").textContent = badgeHow(it.id); return; }
   btn.disabled = short > 0;
-  btn.textContent = short > 0 ? fmt(short) + " more credits needed" : "Buy and wear";
+  btn.textContent = short > 0 ? fmt(short) + " more credits needed" : it.consumable ? "Buy" : "Buy and wear";
   const laceNote = it.slot === "laces" && !(ST_BY_ID[wallet.eq.feet] || {}).laces;
-  $k("stkBuyNote").textContent = laceNote ? "Laces show on boots and sneakers." : short > 0 ? "Trying it on. Keep learning to earn the rest." : "Trying it on.";
+  const rideNote = t === "amb" && VEH_SLOTS[e.vehicle] && ["lights", "decal", "roof", "wheels"].indexOf(it.slot) >= 0 && VEH_SLOTS[e.vehicle].indexOf(it.slot) < 0;
+  $k("stkBuyNote").textContent = it.consumable ? "Covers one missed day so your streak keeps going. You have " + wallet.fz + "." : it.slot === "horn" ? "Tap the picture to hear it." : laceNote ? "Laces show on boots and sneakers." : rideNote ? "This shows on the road ambulance." : short > 0 ? "Trying it on. Keep learning to earn the rest." : "Trying it on.";
 }
 function paintShop() {
   document.querySelectorAll(".stk-tab").forEach(b => { const on = b.dataset.tab === tab; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
   const box = $k("stkShop");
   box.innerHTML = "";
   const ride = wallet.eq.vehicle || "roadamb";
-  Object.keys(ST_SLOTS).filter(slot => slotTab(slot) === tab && PARA_ITEMS.some(it => it.slot === slot)).forEach(slot => {
+  if (tab === "station") { const p = document.createElement("p"); p.className = "stk-note"; p.textContent = "These show at your station garage (Scene tab, Station garage)."; box.appendChild(p); }
+  Object.keys(ST_SLOTS).filter(slot => slotTab(slot) === tab && PARA_ITEMS.some(it => it.slot === slot) && (slot !== "freeze" || cfg.streakFreeze)).forEach(slot => {
     const S = ST_SLOTS[slot];
     const h = document.createElement("h3");
     h.className = "stk-slot";
-    h.textContent = S.label + (ride !== "roadamb" && (["lights", "decal", "roof"].indexOf(slot) >= 0 || (slot === "wheels" && ride === "heli")) ? " (road ambulance only)" : "");
+    const sup = VEH_SLOTS[ride] || VEH_SLOTS.roadamb;
+    h.textContent = S.label + (["lights", "decal", "roof", "wheels"].indexOf(slot) >= 0 && sup.indexOf(slot) < 0 ? " (not on this ride)" : slot === "horn" ? " (tap the picture to hear it)" : "");
     const grid = document.createElement("div");
     grid.className = "stk-grid";
     const rank = it => PERIOP_FIRST.indexOf(it.id) >= 0 ? 1 : 0;
-    const ids = (S.need ? [] : ["none:" + slot]).concat(PARA_ITEMS.filter(it => it.slot === slot).sort((a, b) => rank(a) - rank(b)).map(it => it.id));
+    const ids = (S.need || slot === "freeze" ? [] : ["none:" + slot]).concat(PARA_ITEMS.filter(it => it.slot === slot).sort((a, b) => rank(a) - rank(b)).map(it => it.id));
     ids.forEach(id => {
       const none = id.indexOf("none:") === 0, it = none ? null : ST_BY_ID[id];
       const wearing = none ? !wallet.eq[slot] : wallet.eq[slot] === id, own = none || owns(id);
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "stk-item" + (wearing ? " wearing" : "") + (own ? " owned" : "") + (trying === id ? " trying" : "") + (!own && it.price > wallet.c ? " dear" : "");
+      const locked = !none && it.badge && !own;
+      b.className = "stk-item" + (wearing ? " wearing" : "") + (own ? " owned" : "") + (trying === id ? " trying" : "") + (locked ? " locked" : !own && it.price > wallet.c ? " dear" : "");
       const pv = document.createElement("span");
-      pv.className = "stk-pv" + (slot === "bg" || slot === "buddy" ? " full" : "");
+      pv.className = "stk-pv" + (FULL_TILES.indexOf(slot) >= 0 ? " full" : "");
       pv.innerHTML = preview(none ? null : id, slot);
       const nm = document.createElement("span"); nm.className = "stk-name"; nm.textContent = none ? "None" : it.name;
       const tg = document.createElement("span"); tg.className = "stk-tag";
-      if (wearing) tg.textContent = slot === "bg" ? "Here now" : (slot === "buddy" || slot === "bird" || slotTab(slot) === "amb") ? "On" : "Wearing";
+      if (!none && it.consumable) { tg.innerHTML = KIT_COIN; tg.append(" " + fmt(it.price) + " · you have " + wallet.fz); }
+      else if (locked) tg.textContent = "Locked";
+      else if (wearing) tg.textContent = slot === "bg" ? "Here now" : (slot === "buddy" || slot === "bird" || slot === "sky" || slot === "title" || slotTab(slot) === "amb" || slotTab(slot) === "station") ? "On" : "Wearing";
       else if (own) tg.textContent = none ? "Take off" : "Owned";
       else { tg.innerHTML = KIT_COIN; tg.append(" " + fmt(it.price)); }
       b.append(pv, nm, tg);
-      b.setAttribute("aria-label", (none ? "No " + S.label.toLowerCase() : it.name) + ", " + (wearing ? "in use" : own ? "owned, tap to use" : fmt(it.price) + " credits, tap to try"));
+      b.setAttribute("aria-label", (none ? "No " + S.label.toLowerCase() : it.name) + ", " + (locked ? "locked badge, " + badgeHow(id) : !none && it.consumable ? fmt(it.price) + " credits, you have " + wallet.fz : wearing ? "in use" : own ? "owned, tap to use" : fmt(it.price) + " credits, tap to try"));
       b.setAttribute("aria-pressed", wearing ? "true" : "false");
       b.addEventListener("click", () => pick(id, slot));
       grid.appendChild(b);
     });
     box.append(h, grid);
+    if (slot === "decal" && (owns("plate") || trying === "plate")) {
+      const row = document.createElement("label"); row.className = "stk-plate";
+      row.innerHTML = "Your number plate <input maxlength=\"6\" autocomplete=\"off\" spellcheck=\"false\" aria-label=\"Number plate, up to 6 letters and numbers\"><span class=\"stk-note\">Up to 6 letters and numbers</span>";
+      const inp = row.querySelector("input"); inp.value = plateText();
+      inp.addEventListener("input", () => { const v = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); if (inp.value !== v) inp.value = v; wallet.plate = v || "MEDIC1"; save(); paintStage(); paintHome(); });
+      box.appendChild(row);
+    }
   });
 }
 function pick(id, slot) {
   if (id.indexOf("none:") === 0) { wallet.eq[slot] = null; trying = null; save(); }
   else if (owns(id)) { wallet.eq[slot] = id; trying = null; save(); }
   else trying = trying === id ? null : id;
+  if (slot === "horn" && id.indexOf("none:") !== 0) hornPlay(id);
   paintStage(); paintShop(); paintHome();
 }
 function buy() {
   const it = trying && ST_BY_ID[trying];
-  if (!it || wallet.c < it.price || owns(it.id)) return;
+  if (!it || it.badge || wallet.c < it.price || owns(it.id)) return;
+  if (it.consumable) { wallet.c -= it.price; wallet.fz += 1; save(); paintCredits(); paintStage(); paintShop(); paintHome(); toast("Streak freeze ready. You have " + wallet.fz + "."); return; }
   wallet.c -= it.price; wallet.own.push(it.id); wallet.eq[it.slot] = it.id; trying = null;
   save(); paintCredits(); paintStage(); paintShop(); paintHome();
   toast("Sweet as! " + it.name + (it.slot === "bg" ? " unlocked." : " is yours."));
+}
+
+/* ---------- badges ---------- */
+const BADGE_HOW = { badge_first: "Finish your first round.", badge_ten: "Finish 10 rounds.", badge_weak: "Clear something you got wrong before.", badge_all: "Finish every section." };
+function badgeHow(id) { return (cfg.badgeHow && cfg.badgeHow[id]) || BADGE_HOW[id] || "Earn it in the app."; }
+function unlock(id, quiet) {
+  const it = ST_BY_ID[id];
+  if (!kitReady || !it || !it.badge || wallet.badges.indexOf(id) >= 0) return false;
+  wallet.badges.push(id);
+  if (!wallet.eq.badge) wallet.eq.badge = id;
+  save();
+  if (!quiet) toast("New badge: " + it.name + ". It's on your paramedic now.");
+  paintHome(); if (!$k("stkOverlay").hidden) { paintStage(); paintShop(); }
+  return true;
+}
+/* the paramedic's head and shoulders in their gear, for the host app's own pictures */
+function avatar(box) {
+  if (!kitReady) return "";
+  return '<svg viewBox="' + (box || "-20 -46 240 240") + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Your lecturer">' + stChar(wallet.eq) + '</svg>';
 }
 
 /* ---------- full-screen station ---------- */
@@ -974,13 +1566,13 @@ function close() {
 
 /* ---------- small bar for the host's home screen ---------- */
 function goal() {
-  const left = PARA_ITEMS.filter(it => it.price > 0 && !owns(it.id)).sort((a, b) => a.price - b.price);
+  const left = PARA_ITEMS.filter(it => it.price > 0 && !it.consumable && !owns(it.id)).sort((a, b) => a.price - b.price);
   if (!left.length) return null;
   return left.find(it => it.id === "rainbowlaces") || left.find(it => it.price > wallet.c) || left[left.length - 1];
 }
 function homeNote() {
   const g = goal();
-  const canBuy = PARA_ITEMS.some(it => it.price > 0 && !owns(it.id) && it.price <= wallet.c);
+  const canBuy = PARA_ITEMS.some(it => it.price > 0 && !it.consumable && !owns(it.id) && it.price <= wallet.c);
   if (!wallet.e) return "Earn credits as you learn, then spend them on gear. Start with rainbow laces.";
   if (!g) return "You've got the lot. Legend.";
   if (canBuy && g.price <= wallet.c) return "You can afford the " + g.name.toLowerCase() + " now.";
@@ -992,7 +1584,7 @@ function mountHome(el) {
   if (!el || !kitReady) return;
   el.classList.add("stk-home");
   el.innerHTML = '<button type="button" class="stk-hscene" aria-label="Open ' + esc(cfg.title.toLowerCase()) + '"></button>' +
-    '<div class="stk-hbar"><button type="button" class="stk-hopen"><span class="stk-htitle">' + esc(cfg.title) + '</span><span class="stk-hnote"></span></button>' +
+    '<div class="stk-hbar"><button type="button" class="stk-hopen"><span class="stk-htitle">' + esc(cfg.title) + '</span><span class="stk-hrank" hidden></span><span class="stk-hnote"></span></button>' +
     '<span class="stk-pill">' + KIT_COIN + '<b class="stk-credits">0</b></span><button type="button" class="stk-hhide"></button></div>';
   el.querySelector(".stk-hscene").addEventListener("click", open);
   el.querySelector(".stk-hopen").addEventListener("click", open);
@@ -1011,6 +1603,8 @@ function paintHome() {
     hb.textContent = hidden ? "Show" : "Hide";
     hb.setAttribute("aria-expanded", hidden ? "false" : "true");
     el.querySelector(".stk-hnote").textContent = homeNote();
+    const rk = el.querySelector(".stk-hrank"), ti = ST_BY_ID[wallet.eq.title];
+    rk.hidden = !ti; if (ti) { rk.textContent = ti.name; rk.style.color = ti.col; }
   });
   paintCredits();
 }
@@ -1022,7 +1616,7 @@ const KIT_HTML = () =>
   '<div class="stk-toast" id="stkToast" role="status" aria-live="polite"></div>' +
   '<div class="stk-overlay" id="stkOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="stkTitle"><div class="stk-wrap">' +
   '<div class="stk-head"><button type="button" class="stk-back" id="stkBack">← Back</button><span class="stk-pill">' + KIT_COIN + '<b class="stk-credits">0</b> credits</span></div>' +
-  '<h2 class="stk-title" id="stkTitle">' + esc(cfg.title) + '</h2>' +
+  '<h2 class="stk-title" id="stkTitle">' + esc(cfg.title) + '</h2><span class="stk-rank" id="stkRank" hidden></span>' +
   '<div class="stk-stage" id="stkStage"></div>' +
   '<div class="stk-tabs" id="stkTabs" role="tablist" aria-label="Shop">' + Object.keys(KIT_TABS).map(k => '<button type="button" class="stk-tab" role="tab" data-tab="' + k + '">' + KIT_TABS[k] + '</button>').join("") + '</div>' +
   '<div id="stkShop" role="tabpanel"></div>' +
@@ -1043,6 +1637,7 @@ function init(options) {
   const st = document.createElement("style"); st.id = "stkStyle"; st.textContent = KIT_CSS; document.head.appendChild(st);
   const holder = document.createElement("div"); holder.id = "stkRoot"; holder.innerHTML = KIT_HTML(); document.body.appendChild(holder);
   $k("stkBack").addEventListener("click", close);
+  $k("stkStage").addEventListener("click", () => { const t = trying && ST_BY_ID[trying]; hornPlay(t && t.slot === "horn" ? t.id : wallet.eq.horn); });
   $k("stkBuyBtn").addEventListener("click", buy);
   $k("stkBuyCancel").addEventListener("click", () => { trying = null; paintStage(); paintShop(); });
   document.querySelectorAll(".stk-tab").forEach(b => b.addEventListener("click", () => { tab = b.dataset.tab; trying = null; paintStage(); paintShop(); }));
@@ -1062,6 +1657,7 @@ function init(options) {
     wallet.bp = 1; wallet.c += n; wallet.e += n; save();
     if (n) setTimeout(() => toast("Welcome to your station. You've got " + fmt(n) + " credits for the work you've already done."), 1200);
   }
+  if (wallet.refund) { const r = wallet.refund; delete wallet.refund; save(); setTimeout(() => toast("The korowai has left the shop, so you've got your " + fmt(r) + " credits back."), 1400); }
   paintCredits();
   return api;
 }
@@ -1075,6 +1671,12 @@ const api = {
   startRound: () => { roundCredits = 0; },
   roundCredits: () => roundCredits,
   balance: () => (wallet ? wallet.c : 0),
+  unlock: unlock,
+  badges: () => (wallet ? wallet.badges.slice() : []),
+  streakFreezes: () => (wallet ? wallet.fz : 0),
+  useStreakFreeze: () => { if (!wallet || wallet.fz < 1) return false; wallet.fz -= 1; save(); return true; },
+  avatar: avatar,
+  refresh: () => { if (kitReady) { paintHome(); if (!$k("stkOverlay").hidden) { paintStage(); paintShop(); } } },
   isOpen: () => { const o = $k("stkOverlay"); return !!o && !o.hidden; }
 };
 window.Station = api;

@@ -11,7 +11,7 @@ It also includes:
 - Four games: Keep them stable, Time critical, Beat the clock and Hot Seat with a Heads Up option.
 - Do a shift: five jobs from five different presenting complaints, back to back, with an end-of-shift summary.
 - Weak spots: any case a student doesn't diagnose right first time comes back after three days, and drops off once they get it right.
-- Your station: students earn credits for right answers in cases and spend them on gear for their paramedic and vehicle. Each case pays out once a day. Credits are saved on the student's device.
+- Your station: students earn credits for right answers in cases and spend them on gear, rides, places to park and upgrades for their station. They also earn badges, can buy streak freezes, and the lecturer picture in the app wears whatever they've bought. Each case pays out once a day. Credits are saved on the student's device.
 - A "Report a problem" link on every step of every case, which opens an email to the paper coordinator with the case and step filled in.
 
 ## Install on a phone
