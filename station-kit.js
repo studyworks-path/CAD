@@ -806,6 +806,7 @@ function stAmbMore(eq, where) {
 
 /* tuatara buddy */
 function stBuddyMore(id) {
+  const ro = stBuddyRo(id); if (ro) return ro;
   if (id === "reindeer") return reindeer();
   if (id === "petwalrus") return '<g transform="translate(118 184)"><path d="M58 34 Q70 30 72 22 Q66 26 60 26 Z" fill="#8a5a3c"/><path d="M10 38 Q4 14 24 6 Q46 -2 60 14 Q70 26 64 38 Z" fill="#a8714c"/><path d="M14 36 Q12 22 24 16" stroke="#93613f" stroke-width="2" fill="none"/><path d="M18 38 Q12 30 4 36 Q10 40 18 40 Z" fill="#8a5a3c"/><path d="M46 38 Q52 30 58 36 Q54 40 46 40 Z" fill="#8a5a3c"/><circle cx="22" cy="6" r="13" fill="#b27a53"/><circle cx="17" cy="1" r="2" fill="#1f1a17"/><circle cx="27" cy="1" r="2" fill="#1f1a17"/><circle cx="17.6" cy="0.4" r="0.7" fill="#fff"/><circle cx="27.6" cy="0.4" r="0.7" fill="#fff"/><ellipse cx="18" cy="10" rx="6" ry="5" fill="#d9a77e"/><ellipse cx="26" cy="10" rx="6" ry="5" fill="#d9a77e"/><ellipse cx="22" cy="6" rx="2.6" ry="1.8" fill="#3a2a22"/><path d="M18 13 Q17 22 19 28 Q21 22 20.5 13 Z M26 13 Q27 22 25 28 Q23 22 23.5 13 Z" fill="#fbf7ec" stroke="#d9d2c0" stroke-width=".8"/><path d="M13 9 L5 7 M13 11 L5 12 M31 9 L39 7 M31 11 L39 12" stroke="#5a3f2e" stroke-width="1" stroke-linecap="round"/></g>';
   if (id !== "tuatara") return "";
@@ -814,6 +815,7 @@ function stBuddyMore(id) {
 
 /* ---------- more places to park ---------- */
 function stBgMore(id) {
+  const ro = stBgRo(id); if (ro) return ro;
   if (id === "pohutukawabeach") return pohutukawaBeach();
   const ground = (c, line) => '<rect y="222" width="400" height="18" fill="' + c + '"/><path d="M0 223 H400" stroke="' + (line || "rgba(0,0,0,.18)") + '" stroke-width="2"/>';
   if (id === "harbour") {
@@ -1112,6 +1114,63 @@ ST_ITEMS.push(
   { id: "title_helper", slot: "title", name: "Santa's Little Helper", price: 150, col: "#c8253a" },
   { id: "title_meri", slot: "title", name: "Meri Kirihimete", price: 150, col: "#1f7a4d" }
 );
+
+/* ================= Romania (December 2026) ================= */
+ST_FLAGS.romania = () => stripesV(["#002b7f", "#fcd116", "#ce1126"]);
+ST_ITEMS.push({ id: "flag_romania", slot: "flag", name: "Romania", price: 60, flag: "romania" });
+
+ST_ITEMS.push(
+  /* an everyday sheepskin winter hat, as worn by Carpathian shepherds */
+  { id: "caciula", slot: "hat", name: "Sheepskin hat (căciulă)", price: 120, svg: '<path d="M38 54 Q34 -2 52 -20 Q100 -40 148 -20 Q166 -2 162 54 Z" fill="#2a2420"/><g fill="#3a322c"><circle cx="58" cy="-6" r="9"/><circle cx="82" cy="-18" r="9"/><circle cx="108" cy="-20" r="9"/><circle cx="134" cy="-12" r="9"/><circle cx="150" cy="10" r="8"/><circle cx="50" cy="18" r="8"/><circle cx="74" cy="6" r="8"/><circle cx="100" cy="-2" r="8"/><circle cx="126" cy="6" r="8"/><circle cx="148" cy="34" r="7"/><circle cx="52" cy="40" r="7"/><circle cx="80" cy="28" r="7"/><circle cx="106" cy="24" r="7"/><circle cx="130" cy="30" r="7"/></g><path d="M36 50 Q100 38 164 50 L166 60 Q100 48 34 60 Z" fill="#1d1916"/>' },
+  /* mărțișor: the red and white string with a little charm, given on 1 March */
+  { id: "martisor", slot: "neck", name: "Mărțișor", price: 40, svg: '<path d="M84 200 Q86 236 100 252 Q114 236 116 200" stroke="#fff" stroke-width="3" fill="none"/><path d="M84 200 Q86 236 100 252 Q114 236 116 200" stroke="#d81e2b" stroke-width="3" fill="none" stroke-dasharray="5 5"/><path d="M96 252 Q100 266 104 252" stroke="#d81e2b" stroke-width="2" fill="none"/><path d="M100 258 C94 252 90 262 100 270 C110 262 106 252 100 258 Z" fill="#e8423f" stroke="#a81e1e" stroke-width="1"/><circle cx="96" cy="276" r="3" fill="#fff" stroke="#c9c9d3" stroke-width="1"/><circle cx="104" cy="276" r="3" fill="#d81e2b"/>' },
+  /* a covrig: the ring-shaped pretzel sold on every street corner */
+  { id: "covrig", slot: "hand", name: "Covrig (pretzel ring)", price: 40, svg: '<circle cx="168" cy="286" r="20" fill="none" stroke="#b8732e" stroke-width="12"/><circle cx="168" cy="286" r="20" fill="none" stroke="#d99a4e" stroke-width="7"/><g fill="#fff6d8"><circle cx="152" cy="276" r="1.6"/><circle cx="160" cy="268" r="1.6"/><circle cx="172" cy="266" r="1.6"/><circle cx="183" cy="272" r="1.6"/><circle cx="188" cy="284" r="1.6"/><circle cx="184" cy="298" r="1.6"/><circle cx="150" cy="292" r="1.6"/><circle cx="156" cy="302" r="1.6"/></g><path d="M156 274 l10 6 M170 268 l6 10 M182 280 l-10 6" stroke="#8a5320" stroke-width="2" stroke-linecap="round"/>' },
+  /* the nai: a curved Romanian pan flute */
+  { id: "nai", slot: "music", name: "Pan flute (nai)", price: 150, svg: () => {
+      let s = '<g transform="translate(64 226) rotate(-14)">';
+      for (let i = 0; i < 12; i++) { const h = 56 - i * 3.6, x = i * 6.2; s += '<rect x="' + x.toFixed(1) + '" y="0" width="5.6" height="' + h.toFixed(1) + '" rx="2.2" fill="' + (i % 2 ? "#d9a35a" : "#e6b874") + '" stroke="#a8743a" stroke-width="1"/>'; }
+      return s + '<path d="M-2 12 Q36 8 76 12" stroke="#5a3518" stroke-width="3.4" fill="none"/></g>';
+    } },
+  /* buddies and a Danube Delta bird */
+  { id: "bearcub", slot: "buddy", name: "Carpathian brown bear cub", price: 350 },
+  { id: "carpathiandog", slot: "buddy", name: "Carpathian shepherd dog", price: 300 },
+  { id: "lynx", slot: "buddy", name: "Carpathian lynx", price: 350 },
+  { id: "bird_pelican", slot: "bird", name: "Great white pelican", price: 150, box: GROUND_BOX, art: '<g transform="translate(318 221) scale(.6) translate(-318 -221)"><ellipse cx="318" cy="221" rx="18" ry="3.4" fill="rgba(0,0,0,.18)"/><path d="M312 204 L310 221 M324 204 L327 221 M304 221 h10 M322 221 h10" stroke="#f39a1e" stroke-width="3" stroke-linecap="round"/><path d="M296 196 Q288 186 292 176 Q300 186 306 192 Z" fill="#2b2b33"/><ellipse cx="314" cy="194" rx="20" ry="13" fill="#fbf4f0"/><path d="M300 192 Q312 184 326 190" stroke="#e8dcd6" stroke-width="2" fill="none"/><path d="M328 190 Q334 170 332 156" stroke="#fbf4f0" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="332" cy="154" r="8" fill="#fbf4f0"/><circle cx="334" cy="152" r="1.6" fill="#111"/><path d="M338 152 L366 160 L338 158 Z" fill="#f6c90e"/><path d="M338 158 Q352 176 364 160 Z" fill="#f39a1e"/></g>' },
+  /* places to park */
+  { id: "transfagarasan", slot: "bg", role: "para", name: "Transfăgărășan road", price: 300 },
+  { id: "danubedelta", slot: "bg", role: "para", name: "Danube Delta", price: 250 }
+);
+
+function stBuddyRo(id) {
+  if (id === "bearcub") return '<g transform="translate(126 170)"><ellipse cx="34" cy="50" rx="26" ry="4" fill="rgba(0,0,0,.15)"/><ellipse cx="32" cy="34" rx="22" ry="18" fill="#7a4a26"/><ellipse cx="32" cy="38" rx="12" ry="11" fill="#9a6a40"/><ellipse cx="16" cy="48" rx="8" ry="5" fill="#6b3f1f"/><ellipse cx="48" cy="48" rx="8" ry="5" fill="#6b3f1f"/><circle cx="32" cy="10" r="15" fill="#7a4a26"/><circle cx="20" cy="-2" r="6" fill="#7a4a26"/><circle cx="44" cy="-2" r="6" fill="#7a4a26"/><circle cx="20" cy="-2" r="3" fill="#5a331a"/><circle cx="44" cy="-2" r="3" fill="#5a331a"/><ellipse cx="32" cy="16" rx="7" ry="5" fill="#c49a6c"/><ellipse cx="32" cy="13" rx="3" ry="2.2" fill="#222"/><circle cx="25" cy="7" r="2" fill="#222"/><circle cx="39" cy="7" r="2" fill="#222"/><path d="M29 19 Q32 21 35 19" stroke="#222" stroke-width="1.4" fill="none"/></g>';
+  if (id === "carpathiandog") return '<g transform="translate(126 176)"><path class="st-tail" d="M50 26 Q66 22 62 6" stroke="#8a7a66" stroke-width="7" stroke-linecap="round" fill="none"/><ellipse cx="32" cy="30" rx="22" ry="13" fill="#a8977f"/><ellipse cx="30" cy="24" rx="16" ry="6" fill="#5a4e42"/><rect x="14" y="32" width="8" height="16" rx="3" fill="#a8977f"/><rect x="40" y="32" width="8" height="16" rx="3" fill="#a8977f"/><ellipse cx="22" cy="36" rx="10" ry="8" fill="#e8ddcb"/><circle cx="10" cy="14" r="13" fill="#a8977f"/><path d="M2 6 L0 -8 L10 2 Z M14 2 L20 -8 L20 6 Z" fill="#5a4e42"/><ellipse cx="2" cy="20" rx="8" ry="6" fill="#e8ddcb"/><circle cx="-4" cy="18" r="2.6" fill="#222"/><circle cx="8" cy="11" r="2" fill="#222"/><path d="M-2 24 Q2 27 6 24" stroke="#222" stroke-width="1.4" fill="none"/></g>';
+  if (id === "lynx") return '<g transform="translate(128 178)"><path d="M50 30 Q60 26 58 18" stroke="#c9a46a" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="58" cy="17" r="3.6" fill="#2b2b33"/><ellipse cx="32" cy="32" rx="22" ry="12" fill="#c9a46a"/><rect x="14" y="34" width="8" height="14" rx="3" fill="#c9a46a"/><rect x="40" y="34" width="8" height="14" rx="3" fill="#c9a46a"/><g fill="#8a6a3a"><circle cx="26" cy="28" r="1.8"/><circle cx="34" cy="32" r="1.8"/><circle cx="42" cy="27" r="1.8"/><circle cx="22" cy="36" r="1.6"/><circle cx="46" cy="35" r="1.6"/></g><circle cx="12" cy="18" r="13" fill="#c9a46a"/><path d="M2 10 L0 -6 L9 6 Z M16 6 L22 -6 L22 9 Z" fill="#c9a46a"/><path d="M0 -6 V-12 M22 -6 V-12" stroke="#2b2b33" stroke-width="2.4" stroke-linecap="round"/><path d="M0 22 Q-6 30 2 32 M24 22 Q30 30 22 32" fill="#f4ecd8"/><ellipse cx="12" cy="24" rx="7" ry="5" fill="#f4ecd8"/><circle cx="6" cy="15" r="2" fill="#1f7a4d"/><circle cx="18" cy="15" r="2" fill="#1f7a4d"/><path d="M10 21 h4 l-2 2 Z" fill="#7a4a3a"/></g>';
+  return "";
+}
+
+function stBgRo(id) {
+  const ground = (c, line) => '<rect y="222" width="400" height="18" fill="' + c + '"/><path d="M0 223 H400" stroke="' + (line || "rgba(0,0,0,.18)") + '" stroke-width="2"/>';
+  if (id === "transfagarasan") {
+    let s = '<rect width="400" height="240" fill="url(#stBeachSky)"/><ellipse cx="320" cy="26" rx="40" ry="10" fill="#fff" opacity=".85"/>';
+    s += '<path d="M-10 140 L50 70 L90 100 L140 40 L190 92 L240 52 L300 104 L350 60 L410 110 V160 H-10 Z" fill="#7f8f9f"/><path d="M140 40 L154 58 L144 56 L134 64 L128 54 Z M240 52 L254 70 L244 68 L234 76 L228 66 Z M350 60 L362 76 L352 74 L344 82 Z M50 70 L62 84 L52 82 L42 90 Z" fill="#fff"/>';
+    s += '<path d="M-10 150 Q100 120 200 140 T410 130 V222 H-10 Z" fill="#5f8f4a"/>';
+    // the famous switchbacks climbing the valley
+    s += '<path d="M120 222 Q70 206 130 196 Q200 186 140 176 Q80 168 150 158 Q214 150 160 142 Q118 136 170 128" stroke="#5b6068" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 222 Q70 206 130 196 Q200 186 140 176 Q80 168 150 158 Q214 150 160 142 Q118 136 170 128" stroke="#fff" stroke-width="1.2" stroke-dasharray="5 5" fill="none"/>';
+    [[30, 170], [56, 186], [210, 170], [236, 160], [20, 200], [96, 150]].forEach(([x, y]) => { s += '<path d="M' + x + ' ' + (y - 16) + ' L' + (x - 7) + ' ' + y + ' H' + (x + 7) + ' Z" fill="#2f5d3a"/>'; });
+    return s + ground("#8a8f96");
+  }
+  if (id === "danubedelta") {
+    let s = '<rect width="400" height="240" fill="url(#stBeachSky)"/><rect y="132" width="400" height="90" fill="#5b9fc0"/>';
+    [[40, 156], [140, 170], [80, 196], [180, 206]].forEach(([x, y]) => { s += '<path d="M' + x + ' ' + y + ' q8 -4 16 0 t16 0" stroke="#cfe8f5" stroke-width="2" fill="none"/>'; });
+    s += '<path d="M0 132 Q40 120 80 132 Q120 122 160 132 Q220 118 280 132 Q340 122 400 132 V140 H0 Z" fill="#6f8f3a"/>';
+    for (let i = 0; i < 46; i++) { const x = (i * 37) % 400, h = 16 + (i * 13) % 22; s += '<path d="M' + x + ' 136 Q' + (x + 2) + ' ' + (136 - h / 2) + ' ' + (x + (i % 2 ? 3 : -2)) + ' ' + (136 - h) + '" stroke="#8aa04a" stroke-width="2" fill="none"/>' + (i % 3 ? "" : '<ellipse cx="' + (x + (i % 2 ? 3 : -2)) + '" cy="' + (136 - h) + '" rx="2" ry="5" fill="#6b4a2a"/>'); }
+    [[60, 40], [90, 30], [120, 44]].forEach(([x, y]) => { s += '<path d="M' + (x - 10) + ' ' + y + ' Q' + (x - 4) + ' ' + (y - 6) + ' ' + x + ' ' + y + ' Q' + (x + 4) + ' ' + (y - 6) + ' ' + (x + 10) + ' ' + y + '" stroke="#fbf4f0" stroke-width="3" fill="none" stroke-linecap="round"/>'; });
+    s += '<g transform="translate(150 150)"><ellipse cx="0" cy="10" rx="14" ry="7" fill="#fbf4f0"/><path d="M8 6 Q12 -6 10 -12" stroke="#fbf4f0" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="10" cy="-13" r="4.4" fill="#fbf4f0"/><path d="M13 -13 L30 -9 L13 -10 Z" fill="#f39a1e"/></g>';
+    return s + ground("#b8a878");
+  }
+  return null;
+}
 
 // prices: everything is half its original price (rounded to the nearest 5)
 ST_ITEMS.forEach(it => { if (it.price) it.price = Math.max(5, Math.round(it.price / 10) * 5); });
