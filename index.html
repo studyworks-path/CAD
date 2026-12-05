@@ -324,6 +324,16 @@ body.dys.od .ps-name,body.dys.od .hu-dx,body.dys.od .lu-name{letter-spacing:0}
 .learn-tile:hover{border-color:#6b3fb8}.learn-tile b{display:block;font-family:var(--display);font-size:19px;color:var(--ink)}.lt-icon{font-size:30px}.lt-go{margin-left:auto;font-size:22px;color:#6b3fb8;font-weight:800}
 .learn-grp{padding:0}.learn-grp summary{cursor:pointer;padding:14px 18px;font-family:var(--sans);font-weight:700;font-size:17px}
 .learn-list{padding:0 14px 14px;display:flex;flex-direction:column;gap:6px}
+.ddx-wrap{margin:4px 0 16px}.ddx-btn{display:block}.ddx-card{padding:14px 16px;margin:10px 0}.ddx-card h3{margin:0 0 10px;font-size:1.05rem}
+.ddx-chips{display:flex;flex-wrap:wrap;gap:6px}.ddx-chip{background:#efe7fb;color:#3f2380;border-radius:999px;padding:4px 11px;font-size:.88rem;line-height:1.35}
+.lsearch{position:relative;margin:4px 0 14px}.lsearch input{width:100%;box-sizing:border-box;font:inherit;font-size:1.02rem;padding:13px 44px 13px 44px;border-radius:14px;border:2px solid #d9cdf0;background:#fff;color:var(--ink)}
+.lsearch input:focus{outline:none;border-color:#6b3fb8;box-shadow:0 0 0 3px rgba(107,63,184,.18)}.lsearch input::-webkit-search-cancel-button{display:none}
+.lsearch-ic{position:absolute;left:15px;top:50%;transform:translateY(-50%);font-size:1rem;opacity:.7}
+.lsearch-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:#efe7fb;color:#6b3fb8;width:30px;height:30px;border-radius:50%;font-size:.9rem;cursor:pointer}
+.lres-list{padding:0}.lres-count{margin:0 0 8px}.lres-main{display:flex;flex-direction:column;gap:2px;text-align:left;min-width:0}
+.lres-sec{font-size:.8rem;color:var(--grey-500)}.lres-snip{font-size:.86rem;color:var(--ink-2);font-weight:400;line-height:1.4}
+.lres-item mark,.lres-title mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .learn-item{display:flex;justify-content:space-between;align-items:center;gap:10px}.learn-item.done{border-color:#bfe5cd;background:#f3fbf6}
 .lcases{font-size:12px;font-weight:700;background:#efe7fb;color:#6b3fb8;border-radius:99px;padding:2px 9px;white-space:nowrap}
 .learn-link{align-self:flex-start;font-size:14px}
@@ -13847,12 +13857,36 @@ function start(sc){
 document.getElementById("restart").onclick=function(){ goHome(this); };
 function renderNotes0(){ st={notes:[]}; renderNotes(); }
 
+/* the presenting complaints a crew could tell from the MDT alone (the case tags also hold things found later) */
+var MDT_KW=[["Abdominal pain", "abdo|abdominal|belly|stomach|flank|epigastr|pelvic|groin"], ["Allergic reaction / swelling", "allerg|sting|swell|itch|hives|anaphyl"], ["Altered consciousness / confusion", "confus|level of consciousness|unconscious|intoxicated|drunk|drows|unresponsive|altered|not making sense|disorient|hard to rouse|not himself|not responding|not herself|acting strange|behaving strange|vague"], ["Back pain", "back pain|sore back|back injury|hurt (his|her|their) back|flank"], ["Bleeding", "bleed|blood|haemorrhag|nosebleed"], ["Burn / rash / skin", "burn|electric|rash|scald|blister|skin"], ["Chest pain", "chest"], ["Diabetic / blood glucose", "diabet|sugar|glucose|\\bbgl\\b|insulin"], ["Dizziness / vertigo", "dizz|vertigo|spinning|giddy|light-?headed"], ["Environmental / poisoning", "overdose|intoxicated|drunk|alcohol|electric|poison|ingest|swallowed|tablets|carbon monoxide|fumes|heat|hot day|sun\\b|cold|hypotherm|exposure|found outside|snake|spider|drown"], ["Eye problem", "vision|\\beye\\b|eyes\\b"], ["Fatigue / generally unwell", "generally unwell|unwell|tired|fatigue|letharg|off colour|weak and"], ["Fever / infection", "fever|flu\\b|temperature|febrile|infection|rigors|shiver|hot to touch"], ["Head / spinal injury", "head injury|hit (his|her|their) head|banged (his|her|their) head|neck pain|neck injury|spinal|\\bfell\\b|\\bfall\\b|fallen"], ["Headache", "headache"], ["Limb / joint pain or injury", "\\bleg\\b|legs|\\barm\\b|arms|knee|ankle|hip\\b|wrist|shoulder|joint|limb|\\bfoot\\b|\\bhand\\b|calf|elbow|finger|toe\\b"], ["Major trauma", "crash|\\bmvc\\b|\\bmva\\b|motorbike|motorcycle|car vs|vs car|fall from|fell from|stab|assault|trauma|trapped|pedestrian|cyclist|crush|rollover|high speed"], ["Mental health / behaviour", "distress|hyperventilat|anxious|anxiety|panic|suicid|self-harm|behaviour|agitat|aggressive|mental health|hearing voices|paranoi"], ["Nausea / vomiting / diarrhoea", "vomit|nausea|diarrh|gastro"], ["Palpitations", "palpitation|racing|fast heart|heart rate|irregular heart|pounding"], ["Pregnancy / birth", "pregnan|labour|gave birth|postpartum|post-?natal|weeks gestation|baby born|giving birth"], ["Seizure", "seiz|\\bfit\\b|fitting|convuls|jerking|shaking episode"], ["Shortness of breath", "short of breath|shortness of breath|asthma|choking|hyperventilat|stopped breathing|breathing noisily|breathless|difficulty breathing|trouble breathing|breathing difficult|wheez|cough|\\bsob\\b|can't breathe|struggling to breathe|breathing fast|noisy breathing"], ["Sore throat / ENT", "sore throat|choking|throat|\\bear\\b|earache|nose|drool|stridor|barking|swallow"], ["Syncope / collapse", "collaps|loss of consciousness|faint|passed out|syncop|blacked out|found on (the )?floor|near-faint"], ["Urinary / genital symptoms", "urin|\\buti\\b|testic|scrot|\\bwee\\b|\\bpee\\b|retention|genital|catheter"], ["Weakness / numbness / speech change", "weak|numb|speech|slurred|droop|stroke|can't move|tingling|words"]];
+function mdtComplaints(sc){
+  var t=String(sc.mdt||"").replace(/Conscious and breathing\.?/ig,"").replace(/Called by [^.]*\./ig,"").toLowerCase();
+  var out=MDT_KW.filter(function(k){ return new RegExp(k[1]).test(t); }).map(function(k){ return k[0]; });
+  return out.length?out:(sc.complaints||[]).slice(0,1);
+}
 RENDER.dispatch=function(){
   main.appendChild(el("div",{class:"kicker"},"Dispatch"));
   main.appendChild(el("h2",null,esc(S.title)));
   main.appendChild(el("div",{class:"mdt"},"<b>MDT:</b> "+esc(S.mdt)));
   main.appendChild(el("p",null,"Before you arrive, think about what this could be. Which differentials come to mind from the MDT alone? Keep them in your head. You'll test them as you go."));
   note("Dispatch","MDT",S.mdt);
+  var cmp=mdtComplaints(S);
+  if(cmp.length){
+    var dw=el("div",{class:"ddx-wrap"}); main.appendChild(dw);
+    var db=el("button",{class:"btn-ghost ddx-btn",type:"button"},"I've had a think. Show me differentials to consider"); dw.appendChild(db);
+    db.onclick=function(){
+      db.remove();
+      cmp.forEach(function(c){
+        var list=DX.filter(function(d){ return d.c===c || (d.a||[]).indexOf(c)>=0; }).map(function(d){ return d.n; }).sort(function(a,b){ return a.localeCompare(b); });
+        if(!list.length) return;
+        var card=el("div",{class:"card ddx-card"});
+        card.appendChild(el("h3",null,esc(c)+' <span class="small">· '+list.length+' differential'+(list.length>1?"s":"")+'</span>'));
+        card.appendChild(el("div",{class:"ddx-chips"},list.map(function(n){ return '<span class="ddx-chip">'+esc(n)+'</span>'; }).join("")));
+        dw.appendChild(card);
+      });
+      dw.appendChild(el("p",{class:"small"},"Not all of these will fit this patient. Keep the ones that do in mind, and test them as you go."));
+    };
+  }
   nextBtn(main,"Arrive on scene",function(){go("scene");});
 };
 
@@ -14538,19 +14572,96 @@ LEARN.forEach(function(g){
   LEARN.forEach(function(h){ if(h!==g) h.dx.forEach(function(d){ if((d.a||[]).indexOf(g.name)>=0) g.all.push(d); }); });
   g.all.sort(function(x,y){ return x.title.localeCompare(y.title); });
 });
-var LEARN_FROM=null;
+var LEARN_FROM=null, LEARN_Q="";
+/* ---- search: names, sections and everything written about each diagnosis ---- */
+function normCh(c){ return (c.normalize?c.normalize("NFD").replace(/[\u0300-\u036f]/g,""):c).toLowerCase().charAt(0)||" "; }
+function norm(t){ var o=""; for(var i=0;i<t.length;i++) o+=normCh(t.charAt(i)); return o; }
+function plainText(h){ var d=document.createElement("div"); d.innerHTML=(h||"").replace(/<\/(td|th|li|p|h\d)>/g,". $&").replace(/</g," <"); return (d.textContent||"").replace(/\s+/g," ").replace(/([.!?:;,])\s*\./g,"$1").replace(/\s+\./g,".").trim(); }
+var LEARN_IDX=null;
+function learnIndex(){
+  if(LEARN_IDX) return LEARN_IDX;
+  LEARN_IDX=Object.keys(LEARN_BY).map(function(n){
+    var d=LEARN_BY[n], text=plainText([d.explain,d.table,d.apart,d.points,d.cpg?("CPG "+d.cpg):""].join(" "));
+    var secs=[d.group].concat(d.a||[]).join(" · ");
+    return {d:d, title:norm(d.title+" "+d.n), secs:norm(secs), text:text, ntext:norm(text)};
+  });
+  return LEARN_IDX;
+}
+function learnSearch(q){
+  var words=norm(q).split(/[^a-z0-9]+/).filter(function(w){ return w.length>0; });
+  if(!words.length) return [];
+  var out=[];
+  learnIndex().forEach(function(e){
+    var score=0, ok=words.every(function(w){
+      if(e.title.indexOf(w)===0||e.title.indexOf(" "+w)>=0){ score+=100; return true; }
+      if(e.title.indexOf(w)>=0){ score+=70; return true; }
+      if(e.secs.indexOf(w)>=0){ score+=30; return true; }
+      var k=e.ntext.split(w).length-1; if(k){ score+=Math.min(20,4+k*2); return true; }
+      return false;
+    });
+    if(ok) out.push({e:e,score:score});
+  });
+  out.sort(function(a,b){ return b.score-a.score || a.e.d.title.localeCompare(b.e.d.title); });
+  return out.map(function(r){ return r.e; });
+}
+function markWords(t,words){
+  var nt=norm(t), hits=[];
+  words.forEach(function(w){ var i=0; while(w && (i=nt.indexOf(w,i))>=0){ hits.push([i,i+w.length]); i+=w.length; } });
+  if(!hits.length) return esc(t);
+  hits.sort(function(a,b){ return a[0]-b[0]; });
+  var o="", at=0;
+  hits.forEach(function(h){ if(h[0]<at) return; o+=esc(t.slice(at,h[0]))+"<mark>"+esc(t.slice(h[0],h[1]))+"</mark>"; at=h[1]; });
+  return o+esc(t.slice(at));
+}
+function snippet(e,words){
+  for(var i=0;i<words.length;i++){
+    var at=e.ntext.indexOf(words[i]); if(at<0) continue;
+    var a=Math.max(0,at-60), b=Math.min(e.text.length,at+words[i].length+90);
+    while(a>0 && e.text.charAt(a-1)!==" ") a--;
+    while(b<e.text.length && e.text.charAt(b)!==" ") b++;
+    return (a>0?"… ":"")+markWords(e.text.slice(a,b),words)+(b<e.text.length?" …":"");
+  }
+  return "";
+}
 function learnedSet(){ try{ return JSON.parse(localStorage.getItem("cadLearned"))||{}; }catch(e){ return {}; } }
 function setLearned(n,v){ var s=learnedSet(); if(v) s[n]=1; else delete s[n]; try{ localStorage.setItem("cadLearned",JSON.stringify(s)); }catch(e){} }
 function casesFor(n){ return SCENARIOS.filter(function(s){ return s.dx.correct===n; }); }
 function learnBack(){ S=null; renderNotes0(); RENDER.home(); document.getElementById("restart").hidden=true; }
 
 RENDER.learn=function(openGroup){
+  if(!openGroup) LEARN_Q="";
   gameMode(true); document.getElementById("stepper").innerHTML=""; main.innerHTML=""; window.scrollTo(0,0);
   var ls=learnedSet(), total=0, nl=0; LEARN.forEach(function(g){ g.dx.forEach(function(d){ total++; if(ls[d.n]) nl++; }); });
   var bar=el("div",{class:"gbar"},'<button class="btn-ghost lback">← Home</button><span>'+nl+' of '+total+' learned</span>'); main.appendChild(bar);
   bar.querySelector(".lback").onclick=learnBack;
   hostSays(main,"Learn, then practise","Each diagnosis has a short explanation, the findings that point to it at each step of your assessment, and the differential diagnoses with the features that make each more or less likely. When you're ready, practise it in a case.");
   main.appendChild(el("p",{class:"small"},'<span class="lcases">Cases</span> means there are practice cases for that diagnosis. Diagnoses without cases yet are still worth learning: they turn up as look-alikes in other cases.'));
+  var sbox=el("div",{class:"lsearch"},'<label for="lsearchIn" class="sr-only">Search the diagnoses</label><span class="lsearch-ic" aria-hidden="true">🔍</span><input id="lsearchIn" type="search" autocomplete="off" spellcheck="false" placeholder="Search a diagnosis, sign or symptom, e.g. stridor"><button type="button" class="lsearch-x" aria-label="Clear the search" hidden>✕</button>');
+  main.insertBefore(sbox,bar.nextSibling);
+  var intro=[].slice.call(main.children).filter(function(c){ return c!==bar && c!==sbox; });
+  var res=el("div",{class:"lresults",role:"region","aria-live":"polite"}); res.hidden=true; main.appendChild(res);
+  var groupsBox=el("div"); main.appendChild(groupsBox);
+  var inp=sbox.querySelector("input"), clr=sbox.querySelector(".lsearch-x");
+  function runSearch(){
+    var q=inp.value.trim(); LEARN_Q=q; clr.hidden=!q;
+    intro.forEach(function(c){ c.style.display=q.length>=2?"none":""; });
+    if(q.length<2){ res.hidden=true; res.innerHTML=""; groupsBox.hidden=false; return; }
+    var words=norm(q).split(/[^a-z0-9]+/).filter(function(w){ return w.length>0; }), hits=learnSearch(q);
+    groupsBox.hidden=true; res.hidden=false; res.innerHTML="";
+    res.appendChild(el("p",{class:"small lres-count"},hits.length?(hits.length+" diagnos"+(hits.length===1?"is matches":"es match")+" “"+esc(q)+"”"):"Nothing matches “"+esc(q)+"”. Try a different word, or check the spelling."));
+    var list=el("div",{class:"learn-list lres-list"}); res.appendChild(list);
+    hits.forEach(function(e){
+      var d=e.d, nc=casesFor(d.n).length, inTitle=words.every(function(w){ return e.title.indexOf(w)>=0; });
+      var b=el("button",{class:"opt learn-item lres-item"+(ls[d.n]?" done":"")},
+        '<span class="lres-main"><span class="lres-title">'+(ls[d.n]?'✓ ':'')+markWords(d.title,words)+'</span><span class="lres-sec">'+esc(d.group)+'</span>'+(inTitle?'':'<span class="lres-snip">'+snippet(e,words)+'</span>')+'</span>'+(nc?'<span class="lcases">'+nc+' case'+(nc>1?'s':'')+'</span>':''));
+      b.onclick=function(){ RENDER.learnDx(d.n,"Search results"); };
+      list.appendChild(b);
+    });
+  }
+  inp.addEventListener("input",runSearch);
+  inp.addEventListener("keydown",function(ev){ if(ev.key==="Escape"){ inp.value=""; runSearch(); } });
+  clr.onclick=function(){ inp.value=""; runSearch(); inp.focus(); };
+  if(openGroup==="Search results" && LEARN_Q){ inp.value=LEARN_Q; runSearch(); }
   LEARN.forEach(function(g){
     var nlg=g.all.filter(function(d){return ls[d.n];}).length;
     var det=el("details",{class:"card learn-grp"}); if(openGroup===g.name) det.open=true;
@@ -14562,7 +14673,7 @@ RENDER.learn=function(openGroup){
       b.onclick=function(){ RENDER.learnDx(d.n,g.name); };
       inner.appendChild(b);
     });
-    main.appendChild(det);
+    groupsBox.appendChild(det);
   });
 };
 
