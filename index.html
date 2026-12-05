@@ -196,7 +196,7 @@ body.gaming .wrap{grid-template-columns:minmax(0,860px);justify-content:center}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .monitor{display:flex;align-items:center;gap:14px;background:#0d1512;color:#3ddc84;border-radius:14px;padding:10px 16px;font-family:var(--display);margin-bottom:6px}
 .monitor .lab{font-size:14px;opacity:.8}.monitor .val{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}.monitor .val.low{color:#ffb020}
-.hearts{color:#ff5a6e;font-size:22px;letter-spacing:2px}.hearts .lost{color:#3a3a3a}
+.hearts{color:#ff5a6e;font-size:22px;letter-spacing:2px}.monitor .lab{color:#fff;opacity:.85}.monitor .hearts{font-size:28px}.hearts .lost{color:#3a3a3a}
 .monitor .score{margin-left:auto;color:#fff;font-weight:700}
 .gbar{display:flex;justify-content:space-between;gap:10px;font-family:var(--display);font-weight:700;font-size:18px;margin-bottom:8px;flex-wrap:wrap}
 .tbar{height:10px;background:rgba(255,255,255,.85);border-radius:999px;overflow:hidden;border:1px solid var(--grey-200)}
@@ -14849,7 +14849,7 @@ RENDER.skill=function(n){
 
 /* ===================== GAMES ===================== */
 var GAMES = {
-  stable: {name:"Keep them stable", blurb:"3 chances to keep SpO₂ up", ico:"♥", cls:"gt-stable"},
+  stable: {name:"Keep them stable", blurb:"3 chances to keep your patient going", ico:"♥", cls:"gt-stable"},
   timed:  {name:"Time critical", blurb:"30–60 s per patient", ico:"⏱", cls:"gt-timed"},
   clock:  {name:"Beat the clock", blurb:"Most right in 2–5 min", ico:"⏰", cls:"gt-clock"},
   hot:    {name:"Hot Seat", blurb:"Group game for class", ico:"🔥", cls:"gt-hot"}
@@ -14963,7 +14963,7 @@ function askQ(box, q, onDone, opts){
 RENDER.gameSetup = function(gid){
   gameMode(true); main.innerHTML="";
   var G=GAMES[gid];
-  hostSays(main, G.name, {stable:"Answer right to keep your patient stable. Every wrong answer drops their SpO₂. Three strikes and they arrest.",
+  hostSays(main, G.name, {stable:"Answer right to keep your patient stable. Every wrong answer costs you a heart. Lose all three and they arrest.",
     timed:"A run of 10 patients, each against the clock. Read fast, think clearly, commit.",
     clock:"Get as many right as you can before time runs out. Wrong answers don't cost you, but they do cost time.",
     hot:"Put this on the big screen. Teams take turns in the hot seat. In Quiz style, the team in the seat answers the question. In Heads Up style, one student sits with their back to the screen and their team gives clues until they name the diagnosis."}[gid]);
@@ -15052,15 +15052,14 @@ function gameOver(gid, title, line, score, cfg){
 /* ---- Keep them stable ---- */
 RENDER.game_stable=function(cfg){
   gameMode(true); gStop();
-  var spo2=[97,91,84,0], lives=0, score=0, used={};
+  var lives=0, score=0, used={};
   function next(){
     main.innerHTML="";
-    var mon=gameHeader('<div class="monitor"><span class="lab">SpO₂</span><span class="val'+(lives>0?" low":"")+'">'+spo2[lives]+'%</span><span class="hearts">'+"♥".repeat(3-lives)+'<span class="lost">'+"♥".repeat(lives)+'</span></span><span class="score">Score '+score+'</span></div>');
+    var mon=gameHeader('<div class="monitor"><span class="lab">Chances left</span><span class="hearts">'+"♥".repeat(3-lives)+'<span class="lost">'+"♥".repeat(lives)+'</span></span><span class="score">Score '+score+'</span></div>');
     var box=el("div",{class:"card gq"}); main.appendChild(box);
     var q=makeQ(cfg,used);
     askQ(box,q,function(right){
       if(right) score++; else lives++;
-      var v=mon.querySelector(".val"); v.textContent=(lives>=3?"--":spo2[lives]+"%"); v.classList.toggle("low",lives>0);
       mon.querySelector(".hearts").innerHTML="♥".repeat(Math.max(0,3-lives))+'<span class="lost">'+"♥".repeat(Math.min(3,lives))+'</span>';
       mon.querySelector(".score").textContent="Score "+score;
       var area=el("div"); box.appendChild(area);
