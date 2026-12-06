@@ -1555,20 +1555,25 @@ function buildCase(c){
   });
 
   /* pathway, rapid body survey and opening the conversation */
-  var R=c.rbs, PATH, HUI, RBS=null, down=(ps.avpu==="P"||ps.avpu==="U");
+  var R=c.rbs, PATH, HUI, RBS=null, rbsNo=null, down=(ps.avpu==="P"||ps.avpu==="U");
+  /* a rapid body survey follows the primary survey when there's a high mechanism of injury or a lowered GCS */
+  var gcsN=ps.gcs[0]+ps.gcs[1]+ps.gcs[2];
+  if(gcsN<15 && !R) throw new Error("GCS "+gcsN+" needs a rapid body survey (rbs)");
   if(R){
+    var why=R.why || (their+" GCS is lowered ("+gcsN+"), so "+they+" may not be able to tell you about an injury");
     var RD=[["Head and face","No wounds, swelling, bruising or deformity. No blood or clear fluid from the ears or nose."],["Neck","Trachea midline, neck veins flat. No wounds, swelling or midline tenderness."],["Chest","Rises equally. No bruising, wounds, deformity or paradoxical movement. Not tender. Air entry equal on both sides."],["Abdomen","Soft and non-tender. No bruising, wounds or distension."],["Pelvis","No pain, bruising, wounds or deformity. Legs equal length. (Look and ask; never spring or rock the pelvis.)"],["Back and spine","No midline tenderness, step, bruising or wounds."],["Arms","No deformity, wounds or bony tenderness. Moves both arms. Pulses, feeling and movement normal."],["Legs","No deformity, wounds or bony tenderness. Equal length, no rotation. Pulses, feeling and movement normal."]];
     Object.keys(R.f||{}).concat(R.key||[]).forEach(function(k){ if(!RD.some(function(d){return d[0]===k;})) throw new Error("Unknown RBS region: "+k); });
-    RBS={intro:"Head to toe, quickly. Look, ask and feel each region for injuries that need attention now. Tap each region.", items:RD.map(function(d){return {label:d[0], f:(R.f&&R.f[d[0]])||d[1], custom:!!(R.f&&R.f[d[0]]), key:(R.key||[]).indexOf(d[0])>=0};}), q:R.q||null};
+    RBS={intro:"Head to toe, quickly. Look, ask and feel each region for injuries that need attention now. Tap each region.", items:RD.map(function(d){return {label:d[0], f:(R.f&&R.f[d[0]])||d[1], custom:!!(R.f&&R.f[d[0]]), key:(R.key||[]).indexOf(d[0])>=0};}), q:R.q||null, why:why};
     PATH={q:"Primary survey done. What's next?", opts:[
-      ["A rapid body survey: "+R.why,""],
-      ["A focused assessment using the four frames"+(down?", getting the history from the people with "+them:", because "+they+" can talk to you"), R.whyNot||"A significant mechanism, or a patient who can't tell you everything that's wrong, can hide injuries. Survey head to toe first, then take the history."],
+      ["A rapid body survey: "+why,""],
+      ["A focused assessment using the four frames"+(down?", getting the history from the people with "+them:", because "+they+" can talk to you"), R.whyNot||"A high mechanism of injury or a lowered GCS means there could be injuries "+they+" can't tell you about. Survey head to toe first, then take the history."],
       ["Neither. Load "+them+" and assess on the way","Even time-critical patients get a rapid body survey; it takes a minute and finds injuries that change your priorities."]], a:0,
-      ex:"A rapid body survey is for a significant mechanism of injury, or a patient who can't tell you what's wrong. After it, take the history with the four frames, then vital signs and your physical assessment."};
+      ex:"After the primary survey, do a rapid body survey if there's a high mechanism of injury or a lowered GCS. After it, take the history with the four frames, then vital signs and your physical assessment."};
   } else {
+    rbsNo=c.minorMoi ? cap(c.minorMoi)+"." : cap(their)+" GCS is 15 and there's no high mechanism of injury.";
     PATH={q:"Primary survey done. What's next?", opts:[
-      ["A rapid body survey, because "+they+" looks unwell", c.minorMoi?"A rapid body survey is for a significant mechanism of injury, or a patient who can't tell you what's wrong. "+cap(c.minorMoi)+".":"A rapid body survey is for trauma with a significant mechanism, or a patient who can't tell you what's wrong. Looking unwell doesn't make this a trauma job."],
-      [c.minorMoi ? "A focused assessment using the four frames: "+c.minorMoi : (young ? "A focused assessment using the four frames: there's no mechanism of injury, and "+their+" whānau can give you the history while you watch and examine "+them : ps.avpu==="A" ? "A focused assessment using the four frames: "+they+"'s alert, there's no mechanism of injury, and "+they+" can give you a history" : "A focused assessment using the four frames: there's no mechanism of injury, and you can get a history from "+them+" and the people with "+them),""],
+      ["A rapid body survey, because "+they+" looks unwell", c.minorMoi?"A rapid body survey is for a high mechanism of injury or a lowered GCS. "+cap(c.minorMoi)+".":"A rapid body survey is for a high mechanism of injury or a lowered GCS. "+cap(their)+" GCS is 15 and there's no mechanism of injury. Looking unwell doesn't change that."],
+      [c.minorMoi ? "A focused assessment using the four frames: "+c.minorMoi : (young ? "A focused assessment using the four frames: "+their+" GCS is 15, there's no mechanism of injury, and "+their+" whānau can give you the history while you watch and examine "+them : "A focused assessment using the four frames: "+their+" GCS is 15, there's no high mechanism of injury, and "+they+" can give you a history"),""],
       ["Neither. Load "+them+" and assess on the way","Nothing in the primary survey needs immediate intervention. Assess efficiently, but the assessment still needs doing."]], a:1,
       ex:"Most of your diagnosis will come from the history. Frame 1 first, then vital signs and your physical assessment, then frames 2 to 4."};
   }
@@ -1597,7 +1602,7 @@ function buildCase(c){
     mdt:c.mdt, scene:{text:c.scene},
     primary:{intro:"Work through your primary survey. At each step, choose what you assess next.", order:["mh","resp","air","breath","circ","dis","env"], steps:steps, pat:PAT},
     paed:paed?{band:band5, age:ageTxt}:null,
-    pathway:PATH, hui:HUI, rbs:RBS,
+    pathway:PATH, hui:HUI, rbs:RBS, rbsNo:R?null:rbsNo,
     frames:frames,
     vitals:{intro:"Take a full set of vital signs. Tap each one to record it.", items:vitals,
       abnormal:{q:"Which of "+their+" vital signs are abnormal?", items:ab, ex:c.vEx||"Now put a number on it with the EWS."}, ews:ewsQ, ewsTable: paed?band5:(mat?"maternity":"adult"),
@@ -1682,8 +1687,8 @@ primary: {
 pathway: {
   q: "Primary survey done, with nothing you need to fix right now. What's next?",
   opts: [
-    ["A rapid body survey, because she looks unwell", "A rapid body survey is for trauma with a significant mechanism, or a patient who can't tell you what's wrong. Looking unwell doesn't make this a trauma job."],
-    ["A focused assessment using the four frames: she's alert, there's no mechanism of injury, and she can give you a history", ""],
+    ["A rapid body survey, because she looks unwell", "A rapid body survey is for a high mechanism of injury or a lowered GCS. Her GCS is 15 and there's no mechanism of injury. Looking unwell doesn't change that."],
+    ["A focused assessment using the four frames: her GCS is 15, there's no high mechanism of injury, and she can give you a history", ""],
     ["Neither. Load her and assess on the way", "Nothing in her primary survey needs immediate intervention. You can move efficiently and think about early transport, but the assessment still needs doing."]
   ], a: 1,
   ex: "Most of your diagnosis will come from the history. Frame 1 first, then vital signs and your physical assessment, then frames 2 to 4."
@@ -8983,7 +8988,7 @@ mdt:"18-month-old female, seizure, now stopped. Breathing.",
 scene:"A bedroom. Isla is lying on her side on the bed, flushed and sleepy. Her mum is holding her phone, shaking.",
 ps:{pat:{act:"Sleepy. Opens her eyes and grizzles when her mum talks to her, then drifts off.", breath:"Breathing normally. No noise or recession.", circ:"Flushed and warm. No mottling or pallor.", n:1, why:"Only her activity is abnormal, which fits the period just after a seizure. It should improve; reassess it."},
   resp:"Opens her eyes and grizzles when her mum talks to her.", avpu:"V", avpuWhy:"She opens her eyes to her mum's voice: V.", air:"Patent. Some saliva at the corner of her mouth.", breath:"Normal rate. No recession.", circ:"Brachial pulse fast. Flushed, hot. CRT under 2 seconds.",
-  sweep:{need:true, why:"Check for injury from the seizure, and look at her skin all over for a rash while you're there."}, dis:"Drowsy but rousable. Grizzles normally. Moves all four limbs equally.", gcs:[3,4,6], gcsWhy:"Eyes open to voice (E3), cries normally (V4), normal spontaneous movement (M6).", env:"Warm room. Uncover her a little.", move:"carry", moveWhy:"She's recovering on her side. Stay, reassess, and carry her when you move."},
+  sweep:{need:true, why:"She's had a seizure, so sweep for any bleeding. You'll check for injuries and a rash in the rapid body survey."}, dis:"Drowsy but rousable. Grizzles normally. Moves all four limbs equally.", gcs:[3,4,6], gcsWhy:"Eyes open to voice (E3), cries normally (V4), normal spontaneous movement (M6).", env:"Warm room. Uncover her a little.", move:"carry", moveWhy:"She's recovering on her side. Stay, reassess, and carry her when you move."},
 f1:{open:"Mum: \"She's had a temperature since lunch. She went stiff, her eyes rolled back, and she shook all over. It lasted two minutes. I timed it.\"",
   sx:[{label:"seizure", S:"Mum: \"Stiff, then jerking all over.\"", O:"Mum: \"Ten minutes ago, just after her nap.\"", C:"Generalised, both sides, eyes rolled up.", A:"Fever and a runny nose since lunch. Sleepy since.", T:"One seizure, two minutes.", E:"N/A."}],
   pn:{infection:"Mum: \"A runny nose and pulling at her ear. Hot since lunchtime.\"", cough:"A little.", hydration:"Mum: \"Drinking OK. Normal nappies.\"", gi:"No vomiting or diarrhoea.", allergy:"Mum: \"No rash that I've seen.\"", previous:"Mum: \"Never.\"", trauma:"Mum: \"No. She was in bed.\"", headache:"Can't say."},
@@ -9090,7 +9095,7 @@ patient:{name:"Hana Kim", pronoun:"she", age:34},
 mdt:"34-year-old female, seizure ongoing. Known epilepsy.",
 scene:"A flat. Hana is on the lounge floor, arms and legs stiff and jerking rhythmically. Her flatmate is kneeling beside her with a cushion under her head. Her lips are dusky.",
 ps:{resp:"No response to voice or pain. Still jerking.", avpu:"U", avpuWhy:"No response to voice or pain: U.", air:"Gurgling. Saliva and some blood around her mouth. Jaw clenched.", breath:"Fast and shallow, irregular. Dusky lips.", circ:"Radial pulse fast and strong. Hot and sweaty. CRT under 2 seconds.",
-  sweep:{need:true, why:"Ongoing seizure: check for injuries, especially her head, as soon as it's safe."}, dis:"Eyes rolled up. Arms and legs stiffly extended with rhythmic jerking of all four limbs. Pupils dilated.", gcs:[1,1,2], gcsWhy:"No eye opening (E1), no sounds (V1), stiffly extended limbs (M2). GCS during a seizure mostly tells you it's still going; record it and recheck when it stops.", env:"Lounge. Move the coffee table away.", move:"carry", moveWhy:"She can't be moved while convulsing. Protect her, manage her airway by positioning, call for backup, and move once it's safe."},
+  sweep:{need:true, why:"Ongoing seizure: sweep for any bleeding as soon as it's safe. You'll check for injuries, especially to her head, in the rapid body survey."}, dis:"Eyes rolled up. Arms and legs stiffly extended with rhythmic jerking of all four limbs. Pupils dilated.", gcs:[1,1,2], gcsWhy:"No eye opening (E1), no sounds (V1), stiffly extended limbs (M2). GCS during a seizure mostly tells you it's still going; record it and recheck when it stops.", env:"Lounge. Move the coffee table away.", move:"carry", moveWhy:"She can't be moved while convulsing. Protect her, manage her airway by positioning, call for backup, and move once it's safe."},
 f1:{open:"Flatmate: \"She started fitting just before I rang. That's about 12 minutes now, and it hasn't stopped.\"",
   sx:[{label:"seizure", S:"Flatmate: \"Stiff, then jerking all over.\"", O:"Flatmate: \"About 12 minutes ago, while she was on the couch.\"", C:"Generalised, continuous.", A:"Flatmate: \"She's been really stressed and not sleeping.\"", T:"Continuous, not stopping.", E:"N/A."}],
   pn:{trauma:"Flatmate: \"She slid off the couch; she didn't hit hard.\"", infection:"Flatmate: \"No cold or anything.\"", headache:"Flatmate: \"She didn't say.\"", previous:"Flatmate: \"She has seizures every few months, but they stop after a couple of minutes.\"", gi:"Can't say."},
@@ -9125,7 +9130,7 @@ mdt:"2-year-old male, febrile convulsion. Breathing.",
 scene:"A bedroom. Manu is on his side on the floor, still jerking. His mum is crying; she says it started before she rang 111, about 15 minutes ago.",
 ps:{pat:{act:"No interaction at all. Jerking, eyes deviated.", breath:"Snoring, irregular breathing.", circ:"Dusky around the lips.", n:3, why:"All three parts are abnormal: severely ill."},
   resp:"No response to voice or pain. Still jerking.", avpu:"U", avpuWhy:"No response to voice or pain: U.", air:"Snoring. Saliva pooling.", breath:"Fast and irregular. Dusky lips.", circ:"Brachial pulse very fast. Hot. CRT 2 seconds.",
-  sweep:{need:true, why:"Check for injuries and look at his skin all over for a rash."}, dis:"Eyes deviated to the left. Arms and legs stiff, with rhythmic jerking. Pupils equal, dilated.", gcs:[1,1,2], gcsWhy:"Infant GCS: no eye opening (E1), no sounds (V1), rigid limbs (M2). He says only a few words, so the infant scale fits better.", env:"Bedroom.", move:"carry", moveWhy:"Protect him and his airway, get help coming, and move as soon as it's safe."},
+  sweep:{need:true, why:"Sweep for any bleeding. You'll check for injuries and a rash in the rapid body survey."}, dis:"Eyes deviated to the left. Arms and legs stiff, with rhythmic jerking. Pupils equal, dilated.", gcs:[1,1,2], gcsWhy:"Infant GCS: no eye opening (E1), no sounds (V1), rigid limbs (M2). He says only a few words, so the infant scale fits better.", env:"Bedroom.", move:"carry", moveWhy:"Protect him and his airway, get help coming, and move as soon as it's safe."},
 f1:{open:"Mum: \"He's had a fever since last night. He started fitting about 15 minutes ago, before I rang, and he hasn't stopped.\"",
   sx:[{label:"seizure", S:"Mum: \"Shaking all over.\"", O:"Mum: \"About 15 minutes ago.\"", C:"Generalised, continuous.", A:"Fever since last night, runny nose.", T:"Continuous.", E:"N/A."}],
   pn:{infection:"Mum: \"Fever and a runny nose. His cousins are sick.\"", hydration:"Mum: \"Drinking OK this morning.\"", gi:"No.", allergy:"Mum: \"No rash.\"", previous:"Mum: \"Never had a fit before.\"", trauma:"No."},
@@ -9160,7 +9165,7 @@ patient:{name:"Graeme Wilson", pronoun:"he", age:58},
 mdt:"58-year-old male, seizure, now stopped. Not waking up. Breathing.",
 scene:"A bedroom. Graeme is lying on his side on the bed, eyes half-open, not responding. You notice small, regular twitches at the right corner of his mouth.",
 ps:{resp:"No response to voice. Withdraws his hand when you press on his nail bed.", avpu:"P", avpuWhy:"Responds only to pain: P.", air:"Patent. Some snoring when he's on his back.", breath:"Normal depth, slightly fast.", circ:"Radial pulse fast, regular. Warm. CRT under 2 seconds.",
-  sweep:{need:true, why:"He had a generalised seizure: check for injuries."}, dis:"Eyes half-open with small rhythmic flicking to the right. Regular twitching at the right corner of his mouth. Pupils dilated, equal. Withdraws to pain.", gcs:[1,2,4], gcsWhy:"No eye opening to pressure (E1), groans (V2), withdraws (M4).", env:"Bedroom.", move:"carry", moveWhy:"Reduced consciousness: carry him. Keep him on his side."},
+  sweep:{need:true, why:"He's had a generalised seizure, so sweep for any bleeding. You'll check for injuries in the rapid body survey."}, dis:"Eyes half-open with small rhythmic flicking to the right. Regular twitching at the right corner of his mouth. Pupils dilated, equal. Withdraws to pain.", gcs:[1,2,4], gcsWhy:"No eye opening to pressure (E1), groans (V2), withdraws (M4).", env:"Bedroom.", move:"carry", moveWhy:"Reduced consciousness: carry him. Keep him on his side."},
 f1:{open:"Wife: \"He had one of his big fits about 40 minutes ago. It stopped after two minutes, but he hasn't woken up. Usually he's talking within 20 minutes.\"",
   sx:[{label:"seizure", S:"Wife: \"His usual big one, stiff and jerking.\"", O:"Wife: \"About 40 minutes ago.\"", C:"Wife: \"Two minutes, then he went still.\"", A:"Wife: \"He's not waking up, and his face keeps twitching.\"", T:"Wife: \"The twitching started maybe 20 minutes ago.\"", E:"N/A."}],
   pn:{trauma:"Wife: \"He was in bed. He didn't fall.\"", headache:"Wife: \"He didn't mention one.\"", infection:"Wife: \"No.\"", previous:"Wife: \"He has a few a year. Always wakes up within half an hour.\"", gi:"No."},
@@ -9202,7 +9207,7 @@ ps:{resp:"He opens his eyes when you speak to him.", avpu:"V", avpuWhy:"He only 
   air:"Patent. Some blood-stained saliva from his tongue.",
   breath:"Normal rate. Equal chest rise.",
   circ:"Radial pulse present, regular, a little fast. Skin warm. CRT under 2 seconds.",
-  sweep:{need:true, why:"After a seizure, check for injuries, including his head and tongue."},
+  sweep:{need:true, why:"After a seizure, sweep for any bleeding. You'll check his head, tongue and body for injuries in the rapid body survey."},
   dis:POSTICTAL_DIS("he"), gcs:[3,4,6], gcsWhy:"Eyes open to voice (E3), confused (V4), obeys (M6): a typical postictal state.",
   env:"Lounge floor. Furniture pushed back. Room to work.",
   move:"carry", moveWhy:"He's recovering on his side in a safe place. Stay and let him come round."},
@@ -9248,7 +9253,7 @@ ps:{resp:"She opens her eyes when you speak to her.", avpu:"V",
   air:"Patent.",
   breath:"Normal rate.",
   circ:"Radial pulse present, regular, fast. Skin warm. CRT under 2 seconds.",
-  sweep:{need:true, why:"Check for injuries after three seizures."},
+  sweep:{need:true, why:"After three seizures, sweep for any bleeding. You'll check for injuries in the rapid body survey."},
   dis:POSTICTAL_DIS("she"), gcs:[3,4,6],
   env:"Lounge with room to work.",
   move:"carry", moveWhy:"She's postictal and may seize again. Carry her when you move."},
@@ -9430,7 +9435,7 @@ ps:{resp:"He opens his eyes when spoken to.", avpu:"V",
   air:"Patent. Blood-stained saliva.",
   breath:"Normal rate.",
   circ:"Radial pulse present, regular, fast. Skin warm. CRT under 2 seconds.",
-  sweep:{need:true, why:"He fell. Check his head and body for injuries."},
+  sweep:{need:true, why:"He fell, so sweep for any bleeding. You'll check his head and body for injuries in the rapid body survey."},
   dis:POSTICTAL_DIS("he"), gcs:[3,4,6],
   env:"Office floor. Room to work.",
   move:"carry", moveWhy:"He's postictal. Let him come round on his side, then carry him."},
@@ -9476,7 +9481,7 @@ ps:{resp:"He looks at you and answers slowly.", avpu:"A",
   air:"Patent.",
   breath:"A little fast.",
   circ:"Radial pulse present, regular, fast. Skin sweaty. CRT under 2 seconds.",
-  sweep:{need:true, why:"He fell during the seizure. Check his head and body."},
+  sweep:{need:true, why:"He fell during the seizure, so sweep for any bleeding. You'll check his head and body in the rapid body survey."},
   dis:"Alert. Muddled about the time. Tremor in both hands. Moves all four limbs. Pupils equal and reactive.", gcs:[4,4,6],
   env:"Kitchen with room to work.",
   move:"carry", moveWhy:"He's shaky and may seize again. Carry him."},
@@ -9565,7 +9570,7 @@ ps:{resp:"She opens her eyes when you speak loudly.", avpu:"V",
   air:"Patent. Some saliva.",
   breath:"Normal rate.",
   circ:"Radial pulse present, regular. Skin warm. CRT under 2 seconds.",
-  sweep:{need:true, why:"Check for injuries and vaginal bleeding."},
+  sweep:{need:true, why:"Sweep for any bleeding, including vaginal bleeding. You'll check for injuries in the rapid body survey."},
   dis:POSTICTAL_DIS("she"), gcs:[3,4,6],
   env:"Bedroom floor. Keep her on her left side.",
   move:"now", moveWhy:"Eclampsia is time-critical. Keep her on her left side and start transport as soon as possible."},
@@ -9612,7 +9617,7 @@ ps:{resp:"She opens her eyes when you speak to her.", avpu:"V",
   air:"Patent.",
   breath:"Normal.",
   circ:"Radial pulse present, regular. Skin warm. CRT under 2 seconds.",
-  sweep:{need:true, why:"Ten days postpartum: check for injuries and heavy vaginal bleeding."},
+  sweep:{need:true, why:"Ten days postpartum: sweep for any bleeding, including heavy vaginal bleeding. You'll check for injuries in the rapid body survey."},
   dis:POSTICTAL_DIS("she"), gcs:[3,4,6],
   env:"Lounge. Room to work.",
   move:"now", moveWhy:"Presumed eclampsia: time-critical. Move as soon as possible, on her left side."},
@@ -11866,7 +11871,7 @@ mdt:"34-year-old male, fall from a roof, not responding properly. Breathing.",
 scene:"A two-storey house. Ryan lies on the concrete path beside a fallen ladder, about 4 metres below the gutter. His partner is kneeling beside him. There's blood in his hair.",
 ps:{mh:"No catastrophic bleeding. A scalp wound oozing steadily.", resp:"Groans to pain, no words.", avpu:"P", avpuWhy:"He only responds when you apply a painful stimulus.", air:"Snoring sounds that clear with a jaw thrust. Blood in the mouth from a bitten tongue.", breath:"Slow, a little irregular.", circ:"Radial pulse present, slow. Skin warm. CRT 2 seconds.",
   sweep:{need:true, why:"A 4-metre fall can cause bleeding he can't tell you about."}, dis:"Eyes open to pain, groans, flexes his arms abnormally to pain. Pupils equal, sluggish.", gcs:[2,2,3], gcsWhy:"E2 to pain, V2 groans, M3 abnormal flexion.", env:"Concrete path, cool day.", move:"now", moveWhy:"Severe TBI is time-critical. Move to the ambulance early and request CCP backup."},
-rbs:{why:"he fell 4 metres and can't tell you what hurts",
+rbs:{why:"he fell 4 metres, a high mechanism of injury, and his GCS is lowered",
   f:{"Head and face":"Large boggy swelling at the back of the head with a 4 cm scalp wound. Blood from the right ear. Bruising starting behind the right ear.","Arms":"Grazed left forearm, no deformity."},
   key:["Head and face","Neck","Back and spine"],
   q:{q:"Does Ryan meet major trauma criteria?", opts:[
@@ -11942,7 +11947,7 @@ mdt:"45-year-old male, intoxicated, fall down stairs. Conscious and breathing.",
 scene:"Outside a bar at midnight. Wayne is sitting slumped at the bottom of a flight of eight concrete steps, smelling of beer, with blood on his forehead. A security guard says, \"He's just drunk.\"",
 ps:{mh:"No catastrophic bleeding. A forehead cut, oozing.", resp:"Opens his eyes when you speak and mumbles.", avpu:"V", avpuWhy:"He responds once you speak to him.", air:"Patent.", breath:"Normal rate.", circ:"Radial pulse present. Skin warm. CRT 2 seconds.",
   sweep:{need:true, why:"A fall down eight stairs, and he can't reliably tell you what hurts."}, dis:"Opens eyes to voice, confused, obeys commands. Pupils equal.", gcs:[3,4,6], env:"Cold street.", move:"carry", moveWhy:"Neck not cleared and confused: carry him, with spinal care."},
-rbs:{why:"he fell down eight steps and, intoxicated and confused, he can't reliably tell you what hurts",
+rbs:{why:"he fell down eight steps and his GCS is lowered",
   f:{"Head and face":"4 cm cut on the right forehead. Swelling above the right eye. No blood from the ears or nose.","Neck":"He grimaces when you press the back of his neck, but it's hard to tell if it's midline."},
   key:["Head and face","Neck","Back and spine"],
   q:{q:"Can you clear Wayne's neck clinically?", opts:[
@@ -11984,7 +11989,7 @@ mdt:"22-year-old male, head injury an hour ago, now drowsy and vomiting. Breathi
 scene:"A flat. Jake is lying on the couch, hard to rouse. His skateboard is by the door. His flatmate is worried.",
 ps:{resp:"Opens his eyes when you shout, mumbles words.", avpu:"V", avpuWhy:"He responds once you speak loudly.", air:"Patent.", breath:"Normal.", circ:"Radial pulse present, slow. Skin warm. CRT 2 seconds.",
   sweep:{need:false, why:"A fall onto his head with no other injury found."}, dis:"Opens eyes to voice, inappropriate words, localises to pain with his right arm but barely moves his left. Right pupil larger than the left.", gcs:[3,3,5], gcsWhy:"E3 to voice, V3 inappropriate words, M5 localises.", env:"Lounge.", move:"go", moveWhy:"A falling GCS with a unilateral dilated pupil needs neurosurgery more than it needs time on scene."},
-rbs:{why:"he hit his head hard and now can't tell you what's wrong",
+rbs:{why:"he hit his head hard and his GCS is now lowered",
   f:{"Head and face":"Swelling and a graze over the right temple."},
   key:["Head and face","Neck","Arms","Legs"],
   q:{q:"What does Jake's right pupil and left-sided weakness tell you?", opts:[
@@ -13629,6 +13634,66 @@ CASES.forEach(function(c){ var f=c.ex&&c.ex.f; if(!f) return; var a=f["Gastroint
 CASES.forEach(function(c){ if(A[c.id]){ c.dxAccept=c.dxAccept||{}; Object.keys(A[c.id]).forEach(function(k){ if(!c.dxAccept[k]) c.dxAccept[k]=A[c.id][k]; }); } });
 })();
 
+/* ===== Rapid body survey for a lowered GCS (December 2026) =====
+   A rapid body survey follows the primary survey when there's a high mechanism of injury or a lowered GCS.
+   Trauma cases with a high mechanism carry their own rbs. These are the cases with a GCS under 15 and no rbs yet.
+   Regions not listed here use the normal findings in builder.js. Applied after every case file has loaded. */
+(function(){
+var A="No deformity, wounds or bony tenderness. ", L="No deformity, wounds or bony tenderness. Equal length, no rotation. ";
+var R={
+"chol-bill":{f:{"Head and face":"No wounds, swelling or bruising. A slight yellow tinge to the whites of his eyes.","Chest":"Rises equally. No bruising, wounds or deformity. He won't take a deep breath because it hurts on the right.","Abdomen":"Tender under the right ribs, with guarding there. No bruising or wounds."},key:["Abdomen"]},
+"div-arthur":{f:{"Abdomen":"Mildly distended. Tender in the lower left, with guarding there. No bruising or wounds."},key:["Abdomen"]},
+"ana-barry":{f:{"Head and face":"A sting mark on his scalp, with hives in his hair. No wounds or swelling from the fall.","Neck":"Trachea midline, neck veins flat. Hives on the back of his neck, hidden by his collar. No midline tenderness."},key:["Head and face","Neck"]},
+"hypo-tama":{f:{"Head and face":"No wounds, swelling or bruising. Pale and sweaty.","Arms":A+"Moves both arms, but his hands are clumsy."}},
+"hypo-noel":{f:{"Head and face":"No wounds, swelling or bruising. No clear facial droop. Sweaty.","Arms":A+"His left arm is slightly weaker than his right."}},
+"hhs-eric":{f:{"Head and face":"No wounds, swelling or bruising. Sunken eyes and a very dry tongue."}},
+"hhs-betty":{f:{"Head and face":"No wounds, swelling or bruising. Dry tongue.","Abdomen":"Mildly tender above the pubic bone. No bruising, wounds or distension."}},
+"myx-eileen":{f:{"Head and face":"No wounds or bruising. Her face and eyelids are puffy.","Legs":L+"Cold, with non-pitting swelling of both legs."}},
+"enc-tom":{},
+"co-family":{},
+"co-dennis":{},
+"ht-josie":{f:{"Head and face":"No wounds, swelling or bruising from the fall onto the grass. Very hot and flushed.","Legs":L+"Moves both legs, but she can't stand steadily."},key:["Head and face"]},
+"ht-rose":{f:{"Head and face":"No wounds, swelling or bruising. Hot, flushed face and a dry mouth."}},
+"hy-albert":{f:{"Head and face":"No wounds, swelling or bruising. Cold and pale."}},
+"hy-anna":{f:{"Head and face":"No wounds, swelling or bruising. Pale and very cold.","Arms":A+"Very cold, with stiff muscles. Moves both arms slowly.","Legs":L+"Very cold, with stiff muscles. Moves both legs slowly."}},
+"hy-jayden":{f:{"Head and face":"No swelling, wounds or tenderness. Smells of alcohol.","Arms":A+"Cold. Moves both arms.","Legs":L+"Cold. Moves both legs."},key:["Head and face"]},
+"rd-tony":{f:{"Head and face":"No wounds, swelling or bruising. Blue lips.","Arms":A+"Track marks on both arms. Moves both arms."},key:["Head and face","Arms"]},
+"rd-mia":{f:{"Head and face":"No wounds, swelling or bruising. Vomit around her mouth."},key:["Head and face"]},
+"md-karen":{f:{"Head and face":"No wounds, swelling or bruising. Flushed face and large pupils."}},
+"sah-marion":{f:{"Head and face":"No bruising, swelling or wounds."},key:["Head and face"]},
+"ich-stan":{f:{"Head and face":"No wounds, swelling or bruising. The right side of his face droops.","Arms":A+"His right arm is weak.","Legs":L+"His right leg is weak."}},
+"ich-ngaire":{f:{"Head and face":"No bruising, swelling or wounds. A mild droop on the left of her face.","Arms":A+"No bruising. Her left arm is slightly weaker than her right.","Legs":L+"No bruising. Her left leg is slightly weaker than her right."},key:["Head and face"]},
+"ich-jayden":{f:{"Head and face":"No wounds, swelling or bruising. The left side of his face droops.","Arms":A+"His left arm is weak.","Legs":L+"His left leg is weak."},key:["Head and face"]},
+"men-ivan":{f:{"Head and face":"Behind his left ear it's red, swollen and tender, with some dried discharge in the ear canal. No wounds or bruising."},key:["Head and face"]},
+"bro-nikau":{f:{"Head and face":"No bruising or wounds. Fontanelle soft and flat. Dusky lips.","Chest":"No bruising, wounds or deformity. Marked recession under and between his ribs.","Arms":"No deformity or wounds. Moves both arms, but weakly.","Legs":"No deformity or wounds. Moves both legs, but weakly. Cool feet.","Pelvis":"No bruising, wounds or deformity."},key:["Head and face"]},
+"fc-isla":{f:{"Head and face":"No injuries. Flushed.","Chest":"Rises equally. No bruising, wounds or rash.","Abdomen":"Soft. No bruising, wounds or rash.","Pelvis":"No bruising or deformity. No rash under her nappy.","Arms":"No deformity, wounds or rash. Moves both arms normally.","Legs":"No deformity, wounds or rash. Moves both legs normally."},key:["Head and face"]},
+"se-hana":{f:{"Head and face":"No obvious head injury. Dusky lips. Eyes rolled up.","Chest":"Rises on both sides. No bruising, wounds or deformity.","Pelvis":"No obvious bruising, wounds or deformity.","Back and spine":"No obvious wounds or bruising. Check again properly once the seizure stops.","Arms":"Stiff, with rhythmic jerking. No obvious deformity or wounds.","Legs":"Stiff, with rhythmic jerking. No obvious deformity or wounds."},key:["Head and face"]},
+"se-manu":{f:{"Head and face":"No obvious injury. Dusky lips. Eyes turned to the left.","Chest":"Rises on both sides. No bruising, wounds or rash.","Abdomen":"Soft. No bruising, wounds or rash.","Pelvis":"No obvious bruising or deformity.","Back and spine":"No obvious wounds or bruising. Check again properly once the seizure stops.","Arms":"Stiff, with rhythmic jerking. No deformity, wounds or rash.","Legs":"Stiff, with rhythmic jerking. No deformity, wounds or rash."},key:["Head and face"]},
+"se-graeme":{f:{"Head and face":"An old scar on the left side of his scalp. No new injury. Regular twitching at the right corner of his mouth.","Arms":A+"Withdraws both arms from pain.","Legs":L+"Withdraws both legs from pain."},key:["Head and face"]},
+"epi-josh":{f:{"Head and face":"No head injury. A small bite on the side of his tongue."},key:["Head and face"]},
+"epi-mel":{key:["Head and face"]},
+"foc-dan":{},
+"fs-jack":{f:{"Head and face":"No head injury. A bite on the side of his tongue."},key:["Head and face"]},
+"fs-greg":{f:{"Head and face":"A small swelling on the back of his head. No wound.","Arms":A+"A coarse tremor in both hands."},key:["Head and face"]},
+"ecl-lani":{f:{"Head and face":"No wounds or bruising. Her face looks puffy.","Abdomen":"Gravid. Tender in the upper right abdomen. No bruising or wounds.","Arms":A+"Her hands are swollen.","Legs":"No deformity, wounds or bony tenderness. Her ankles are swollen."},key:["Abdomen"]},
+"ecl-holly":{f:{"Abdomen":"Soft. Tender in the upper right abdomen. No bruising or wounds."},key:["Abdomen"]},
+"ss-kai":{f:{"Head and face":"No wounds, swelling or bruising. Flushed and drenched in sweat.","Arms":A+"Stiff muscles.","Legs":"No deformity, wounds or bony tenderness. Rigid, with continuous jerking at the ankles."}},
+"mng-zoe":{f:{"Chest":"Rises equally. Purple spots and blotches on her trunk. No wounds or deformity.","Abdomen":"Soft. Purple spots and blotches on the skin. No wounds or distension.","Legs":L+"Purple spots and blotches on both legs."},key:["Legs"]},
+"sep-nora":{f:{"Legs":L+"A stained dressing on her left shin. Underneath, an ulcer with hot, red, swollen skin around it and pus. Mottled knees."},key:["Legs","Pelvis"]},
+"copd-noeline":{f:{"Neck":"Trachea midline. No wounds or swelling. She's using her neck muscles to breathe.","Chest":"Barrel-shaped. Shallow, equal rise. No bruising, wounds or deformity.","Arms":A+"A flapping tremor when she holds her hands out."}},
+"pn-dorothy":{f:{"Chest":"Rises equally. No bruising, wounds or deformity. Not tender.","Legs":L+"Mild swelling at both ankles; the carer says that's usual for her."}},
+"hyp-ivy":{f:{"Head and face":"No wounds, swelling or bruising. Dry tongue.","Abdomen":"Soft, mildly tender all over. No bruising, wounds or distension."},key:["Head and face","Pelvis"]},
+"cgs-harold":{f:{"Head and face":"No wounds, swelling or bruising. Grey and sweaty.","Neck":"Trachea midline. Neck veins distended. No wounds or swelling.","Chest":"Rises equally. No bruising, wounds or deformity.","Legs":L+"Mottled knees."}},
+"sdh-dorothy":{f:{"Head and face":"A fading bruise on her forehead. No new wounds or swelling.","Arms":A+"Her right arm is weaker than her left."},key:["Head and face"]},
+"sdh-barry":{f:{"Head and face":"An old, healed graze on the right side of his scalp. No new injury.","Arms":A+"His left grip is slightly weaker."},key:["Head and face"]},
+"uti-joan":{f:{"Abdomen":"Mild tenderness above the pubic bone. No bruising, wounds or distension."}},
+"is-colin":{f:{"Head and face":"No wounds, swelling or bruising. The right side of his face droops.","Arms":A+"His right arm is weak.","Legs":L+"His right leg is weak."}},
+"hs-frank":{f:{"Head and face":"A small graze on his forehead. No swelling. Vomit around his mouth. The left side of his face droops.","Arms":A+"No movement in his left arm.","Legs":L+"No movement in his left leg."},key:["Head and face"]},
+"hs-eileen":{f:{"Head and face":"No bruising, wounds or swelling. The right side of her face droops.","Arms":"No bruising, wounds or deformity. Her right arm is weak.","Legs":"No bruising, wounds or deformity. Her right leg is weak."},key:["Head and face"]}
+};
+CASES.forEach(function(c){ if(R[c.id]){ if(c.rbs) throw new Error("rbs already set: "+c.id); c.rbs=R[c.id]; } });
+})();
+
 </script>
 <script>
 CASES.forEach(function(c){ try{ SCENARIOS.push(buildCase(c)); }catch(e){ console.error("Case failed: "+c.id, e); } });
@@ -13816,7 +13881,7 @@ RENDER.home = function(){
   if(typeof mountStation==="function") mountStation(main);
   main.appendChild(el("div",{class:"kicker"},"Case trainer"));
   main.appendChild(el("h2",null,"Assess, diagnose, justify"));
-  main.appendChild(el("p",{class:"lede"},"Work through a job from the MDT to disposition. You'll do your primary survey, decide between a rapid body survey and the four frames, take a history, record vital signs and do a systems-based assessment. Then you'll commit to a working diagnosis and justify it."));
+  main.appendChild(el("p",{class:"lede"},"Work through a job from the MDT to disposition. You'll do your primary survey, decide whether a rapid body survey comes next, take a history, record vital signs and do a systems-based assessment. Then you'll commit to a working diagnosis and justify it."));
   main.appendChild(el("p",{class:"lede"},"Everything you find is saved in <b>Your findings</b>. The case doesn't tell you which questions matter: deciding that is part of the job."));
   var done=doneSet();
   var r=el("div"); main.appendChild(r);
@@ -13960,7 +14025,7 @@ RENDER.primary=function(){
 
 RENDER.pathway=function(){
   main.appendChild(el("div",{class:"kicker"},"Choose your approach"));
-  main.appendChild(el("h2",null,"Rapid body survey or four frames?"));
+  main.appendChild(el("h2",null,"Rapid body survey, or straight to the four frames?"));
   mcq(main,S.pathway,"pathway",function(){
     note("Approach","Chosen",S.pathway.opts[S.pathway.a][0].split(":")[0]);
     if(S.rbs){ nextBtn(main,"Start your rapid body survey",function(){go("rbs");}); return; }
