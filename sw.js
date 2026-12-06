@@ -1,7 +1,7 @@
 /* CAD Case Trainer offline support.
    The page is fetched fresh when online (so updates arrive straight away)
    and served from the cache when offline. Fonts are cached after first use. */
-var CACHE = "cad-trainer-v11";
+var CACHE = "cad-trainer-v12";
 var CORE = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "station-kit.js?v=2026-12-04pt"];
 
 self.addEventListener("install", function (e) {

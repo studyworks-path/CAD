@@ -1485,7 +1485,7 @@ function buildCase(c){
     temp:band(Math.round(v.temp*10)/10,[[34.9,2],[35.9,1],[37.9,0],[38.9,1],[99,2]]),
     loc:ps.avpu==="A"?0:(ps.avpu==="U"?10:3)
   };
-  var mat=!!P.pregnant;
+  var mat=!!(P.pregnant||P.postpartum);
   if(mat){
     sc={
       rr:band(v.rr,[[5,10],[9,3],[20,0],[25,2],[30,3],[999,10]]),
@@ -1508,13 +1508,17 @@ function buildCase(c){
     }[band5];
     sc={rr:band(v.rr,PB.rr), dist:{none:0,mild:1,moderate:2,severe:3}[dist], spo2:band(v.spo2,[[90,2],[94,1],[100,0]]), o2:!v.o2?0:((v.o2L||2)<4?2:3), hr:band(v.hr,PB.hr), crt:v.crtC3?3:0, sbp:band(v.sbp,PB.sbp), loc:ps.avpu==="U"?10:0};
   }
+  /* moderated per-case parameter scores (where the moderators' reading of the chart differs from the table above) */
+  Object.keys(c.ewsScore||{}).forEach(function(k){ sc[k]=c.ewsScore[k]; });
+  /* the SpO2 explanation names the score from the table actually used */
+  ab.forEach(function(a){ if(/^SpO₂ /.test(a[0]) && /The EWS scores it \d\./.test(a[2]||"")) a[2]=a[2].replace(/The EWS scores it \d\./, "The "+(paed?"paediatric ":(mat?"maternity ":""))+"EWS scores it "+(sc.spo2||0)+"."); });
   var tot=Object.keys(sc).reduce(function(t,k){return t+(sc[k]||0);},0);
   var anyRed=Object.keys(sc).some(function(k){return sc[k]===3;});
-  var zone= tot>=10?"10+: very likely to have a life-threatening condition":(tot>=8||anyRed?"the red zone: very likely to have a serious condition":(tot>=6?"the orange zone: likely to have a serious condition":(tot>=1?"the yellow zone: may have a serious condition":"no score")));
+  var zone= tot>=10?"the blue zone: very likely to have a life-threatening condition":(tot>=8||anyRed?"the red zone: very likely to have a serious condition":(tot>=6?"the orange zone: likely to have a serious condition":(tot>=1?"the yellow zone: may have a serious condition":"no score")));
   var parts=paed?[["RR "+v.rr,sc.rr],["respiratory distress: "+dist,sc.dist],["SpO₂ "+v.spo2+"%",sc.spo2],["supplemental O₂ "+(v.o2?(v.o2L||2)+" L/min":"none"),sc.o2],["HR "+v.hr,sc.hr],["central CRT "+(v.crtC3?"3 seconds or more":"under 3 seconds"),sc.crt],["SBP "+v.sbp,sc.sbp],[ps.avpu==="U"?"unresponsive":"level of consciousness ("+AV[ps.avpu].slice(3)+")",sc.loc]]:[["RR "+v.rr,sc.rr],["SpO₂ "+v.spo2+"%",sc.spo2],["supplemental O₂ "+(v.o2?"yes":"no"),sc.o2],["HR "+v.hr,sc.hr],["SBP "+v.sbp,sc.sbp],].concat(mat?[["DBP "+v.dbp,sc.dbp]]:[]).concat([["temperature "+v.temp.toFixed(1)+" °C",sc.temp],[ps.avpu==="A"?"alert":"level of consciousness",sc.loc]]);
   var scoring=parts.filter(function(p){return p[1]>0;}).map(function(p){return p[0]+" scores "+p[1];});
   var zero=parts.filter(function(p){return p[1]===0;}).map(function(p){return p[0];});
-  var exEws=(scoring.length?scoring.join(", ")+". ":"")+(zero.length?cap(zero.join(", "))+" all score 0. ":"")+"Total "+tot+": "+zone+(anyRed&&tot<8?" (a single parameter in the red band puts "+them+" in the red zone).":".")+(paed?" Temperature isn't part of the paediatric EWS, and any of A, V or P scores 0; only unresponsive scores.":"")+" Source: CPG EAS 1.26.";
+  var exEws=(scoring.length?scoring.join(", ")+". ":"")+(zero.length?cap(zero.join(", "))+" all score 0. ":"")+"Total "+tot+": "+zone+(anyRed&&tot<8?" (a single parameter in the red band puts "+them+" in the red zone).":".")+(paed?" Temperature isn't part of the paediatric EWS, and any of A, V or P scores 0; only unresponsive scores.":"")+(P.postpartum&&!P.pregnant?" Use the maternity EWS for up to six weeks postpartum.":"")+" Source: CPG EAS 1.26.";
   var cand=[tot,tot+2,tot>=2?tot-2:tot+3,tot+4,tot>=1?tot-1:tot+1].filter(function(x,i,a){return a.indexOf(x)===i;}).slice(0,4).sort(function(a,b){return a-b;});
   var EWSN={p0:"paediatric EWS (0–11 months)",p1:"paediatric EWS (1–4 years)",p5:"paediatric EWS (5–11 years)",p12:"paediatric EWS (12–16 years)"};
   var ewsQ={q:"Use the "+(paed?EWSN[band5]:(mat?"maternity":"adult")+" EWS")+" table to work out "+their+" Early Warning Score. What is it?",opts:cand.map(function(x){return [String(x), x<tot?"Too low. Check each parameter against the table again.":"Too high. Recheck which parameters actually score."];}),a:cand.indexOf(tot),ex:exEws};
@@ -1544,6 +1548,8 @@ function buildCase(c){
     LIB.forEach(function(g){ g[1].forEach(function(it){ var k=g[0]+"|"+it[0]; if(PD[k]) it[1]=PD[k]; }); });
   }
   var E=c.ex, ids={};
+  /* case-specific extra exam items: [system, item, finding] */
+  (E.extra||[]).forEach(function(x){ var g=LIB.filter(function(g){return g[0]===x[0];})[0]; if(!g) throw new Error("Unknown system: "+x[0]); g[1].push([x[1],x[2]]); });
   LIB.forEach(function(g){ g[1].forEach(function(it){ ids[g[0]+"|"+it[0]]=1; }); });
   Object.keys(E.f||{}).concat(E.key||[]).concat(E.low||[]).forEach(function(k){ if(!ids[k]) throw new Error("Unknown exam item: "+k); });
   (E.keySys||[]).forEach(function(s){ if(!LIB.some(function(g){return g[0]===s;})) throw new Error("Unknown system: "+s); });
@@ -1612,7 +1618,7 @@ function buildCase(c){
         ["Ignore the printout, because the history doesn't fit a heart attack","You can't dismiss an abnormal 12-lead on history alone. Get it reviewed."],
         ["Repeat the 12-lead in 30 minutes and decide then","A repeat is useful, but don't wait to get this one reviewed."]], a:0,
         ex:"Transmit any abnormal 12-lead, or any 12-lead where you're unsure, for clinical review."} : null, ecgReview: v.ecgReview||""},
-    exam:{intro:"Choose which body systems to assess. Let the chief complaint and your differentials decide. You can add another system later.", groups:groups},
+    exam:{intro:"Choose which body systems to assess. Let the chief complaint and your differentials decide. You can add another system later.", groups:groups, note:E.note||null},
     dx:{correct:c.dx, accept:c.dxAccept||{}, generic:c.dxGeneric||"Check that diagnosis against your findings. Does it explain everything you found?", fb:c.dxFb||{},
       ruleout:{intro:"For each differential, pick the finding that makes it less likely, or why it stays on your list. Findings raise or lower suspicion; they rarely exclude a serious alternative on scene.", done:c.roDone||"", rows:c.ro},
       justifyQ:"Write your working diagnosis and justify it. Use specific findings, with numbers where you have them. Name your key differentials and say why each is less likely.",
@@ -1793,7 +1799,7 @@ vitals: {
       ["Respiratory rate 26", true, "Tachypnoeic, above the 12–20 range."],
       ["Blood pressure 124/82", false, "Within normal limits."],
       ["SpO₂ 93% on room air", true, "The Module 1 table gives 92–97% as normal, but she's a fit 34-year-old with no lung disease. Her own normal will be close to 100%. Read the number against the patient. The EWS scores it 2."],
-      ["Temperature 37.6 °C", true, "Mildly raised, just above the 36.5–37.5 range. A low-grade temperature can come with a PE. It's not high enough to point to infection, and the EWS scores it 0."],
+      ["Temperature 37.6 °C", true, "Mildly raised, just above the 36.5–37.5 range. A low-grade temperature can come with a PE. This temperature does not exclude infection and must be interpreted with the other clinical findings. The EWS scores it 0."],
       ["CRT under 2 seconds", false, "Within normal limits."],
       ["GCS 15", false, "15 out of 15."],
       ["BGL 5.4 mmol/L", false, "Within the 3.5–9 range."]
@@ -1801,7 +1807,7 @@ vitals: {
     ex: "Tachycardia, tachypnoea and low saturations in a young, fit patient are a worrying combination, especially with a clear chest. Now put a number on it with the EWS."},
   ews: {q: "Use the adult EWS table to work out her Early Warning Score. What is it?",
     opts: [["3", "Recount. Her respiratory rate, SpO₂ and heart rate all score."], ["5", "Close. Check her respiratory rate: 26 falls in the 25–35 band."], ["7", ""], ["9", "Too high. Her BP, temperature and level of consciousness all score 0."]], a: 2,
-    ex: "RR 26 scores 3, SpO₂ 93% scores 2, HR 118 scores 2. No supplemental oxygen, SBP 124, temperature 37.6 °C and alert all score 0. Total 7: the orange zone, likely to have a serious condition (CPG EAS 1.26)."}
+    ex: "RR 26 scores 3, SpO₂ 93% scores 2, HR 118 scores 2. No supplemental oxygen, SBP 124, temperature 37.6 °C and alert all score 0. Total 7: the red zone due to respiratory rate, very likely to have a serious condition (CPG EAS 1.26)."}
 },
 
 exam: {
@@ -1870,7 +1876,7 @@ dx: {
     ]
   },
   justifyQ: "Write your working diagnosis and justify it. Use specific findings, with numbers where you have them. Name your key differentials and say why each is less likely.",
-  model: "<p><b>Working diagnosis: pulmonary embolism.</b></p><ul><li><b>History:</b> sudden onset at rest, sharp pleuritic right-sided chest pain (7/10 now, 6 at best, 9 at worst on a deep breath), breathlessness, palpitations and light-headedness.</li><li><b>Vital signs:</b> HR 118, RR 26 and SpO₂ 93% on room air, with a clear chest. She's hypoxic, and nothing on auscultation or percussion explains it. Temp 37.6 °C. EWS 7.</li><li><b>Risk factors:</b> 24 hours of flying five days ago, the combined oral contraceptive pill, smoking, and her mother's DVT.</li><li><b>Likely source:</b> a swollen, warm, tender left calf, sore for two days. That fits a DVT.</li></ul><p><b>Differentials, and why they're less likely:</b></p><ul><li><b>Pneumothorax:</b> resonant percussion, equal air entry, trachea midline.</li><li><b>Pneumonia:</b> no productive cough, no fever over 38 °C, clear chest, sudden onset.</li><li><b>Chest wall pain:</b> her own idea, so beware framing. Not reproduced on palpation, started at rest, abnormal vital signs.</li><li><b>ACS:</b> less likely with sharp pleuritic pain and no ST elevation, but it can't be ruled out prehospital. Her worry about her dad matters here too.</li><li><b>Anxiety:</b> doesn't explain an SpO₂ of 93%.</li></ul><p><b>Acuity:</b> EWS 7 (orange zone). Recommend ED by ambulance.</p>",
+  model: "<p><b>Working diagnosis: pulmonary embolism.</b></p><ul><li><b>History:</b> sudden onset at rest, sharp pleuritic right-sided chest pain (7/10 now, 6 at best, 9 at worst on a deep breath), breathlessness, palpitations and light-headedness.</li><li><b>Vital signs:</b> HR 118, RR 26 and SpO₂ 93% on room air, with a clear chest. She's hypoxic, and nothing on auscultation or percussion explains it. Temp 37.6 °C. EWS 7.</li><li><b>Risk factors:</b> 24 hours of flying five days ago, the combined oral contraceptive pill, smoking, and her mother's DVT.</li><li><b>Likely source:</b> a swollen, warm, tender left calf, sore for two days. That fits a DVT.</li></ul><p><b>Differentials, and why they're less likely:</b></p><ul><li><b>Pneumothorax:</b> resonant percussion, equal air entry, trachea midline.</li><li><b>Pneumonia:</b> no productive cough, no fever over 38 °C, clear chest, sudden onset.</li><li><b>Chest wall pain:</b> her own idea, so beware framing. Not reproduced on palpation, started at rest, abnormal vital signs.</li><li><b>ACS:</b> less likely with sharp pleuritic pain and no ST elevation, but it can't be ruled out prehospital. Her worry about her dad matters here too.</li><li><b>Anxiety:</b> doesn't explain an SpO₂ of 93%.</li></ul><p><b>Acuity:</b> EWS 7 (red zone due to respiratory rate). Recommend ED by ambulance.</p>",
   checks: [
     "Named pulmonary embolism as the working diagnosis",
     "Used at least three abnormal vital signs, with numbers",
@@ -1908,7 +1914,7 @@ complaints:["Abdominal pain","Nausea / vomiting / diarrhoea"],
 patient:{name:"Tane Rāwiri", pronoun:"he", age:19},
 mdt:"19-year-old male, abdominal pain. Conscious and breathing. Called by his mother.",
 scene:"His mum lets you in. Tane is curled up on his side on the couch with his knees drawn up, very still. A bucket sits on the floor.",
-ps:{resp:"He looks at you and answers.", avpu:"A",
+ps:{resp:"He looks at you as you enter the room.", avpu:"A",
   air:"Patent. Full sentences.",
   breath:"Normal rate and depth. Equal chest rise.",
   circ:"Radial pulse present, regular, a little fast. Skin warm and a little flushed. CRT under 2 seconds.",
@@ -1993,7 +1999,7 @@ dispo:{q:"Sophie asks if you can just get her some antibiotics.", opts:[
   ["Advise her to see her GP for antibiotics tomorrow","Her red flags mean she needs a doctor within two hours."],
   ["Agree it's a UTI and advise fluids","Your findings don't support that."],
   ["Her partner can drive her to the after-hours clinic if she prefers","Only if a primary care clinician has been contacted and accepts her. ED is usually the right place."]], a:0,
-  ex:"CPG EAS 13.2: red flags (abdominal tenderness, pain worse with movement, temperature, severe pain) mean a doctor within two hours, usually in ED."},
+  ex:"CPG EAS 13.2: red flags (abdominal tenderness, pain worse with movement, severe pain) mean a doctor within two hours, usually in ED."},
 tip:"Urinary symptoms don't always mean a UTI. Examine the abdomen properly."
 });
 
@@ -2422,7 +2428,7 @@ dispo:{q:"The hostel manager says, 'Just give him a Panadol and go.'", opts:[
   ["Tell him to drink lots of water","He needs assessment and pain relief."],
   ["Call the police about drug-seeking","Nothing suggests that."]], a:0,
   ex:"CPG EAS 13.2: severe pain, loin pain and frank haematuria are red flags. Assess everyone without assuming."},
-tip:"Asking for pain relief isn't a diagnosis. Assess the person, not the label."
+tip:"Asking for pain relief isn't a diagnosis. Avoid bias. Assess the person, not the label."
 });
 
 /* ---------- Renal colic 3: first episode in an older man ---------- */
@@ -2609,7 +2615,7 @@ dxFb:{"Gastroenteritis":"That's the family's label. But he has no diarrhoea, his
   "Diabetic ketoacidosis (DKA)":"A real concern: he's on empagliflozin, vomiting, thirsty and tachypnoeic. ED will check ketones. It doesn't explain the severe pain to his back with guarding, but the two can occur together.",
   "Acute coronary syndrome (ACS)":"Epigastric pain over 35 needs a 12-lead. His is normal.",
   "Bowel obstruction":"He's vomiting and distended, but the pain isn't colicky and goes through to his back."},
-ro:[["Gastroenteritis","No diarrhoea; severe pain to the back with guarding"],["DKA","Possible alongside it (ED to check ketones)"],["ACS","Normal 12-lead"],["Bowel obstruction","Not colicky; to the back"]],
+ro:[["Gastroenteritis","No diarrhoea; severe pain to the back with guarding"],["DKA","Possible alongside it (ED to check ketones, particularly because he takes an SGLT2 inhibitor)"],["ACS","Normal 12-lead"],["Bowel obstruction","Not colicky; to the back"]],
 roDone:"Very high triglycerides are a cause of pancreatitis, along with alcohol and gallstones.",
 model:"<p><b>Working diagnosis: acute pancreatitis (likely high triglycerides).</b></p><ul><li><b>History:</b> constant epigastric pain through to the back after a large meal; repeated vomiting without diarrhoea; very high triglycerides; stopped his statin.</li><li><b>Findings:</b> epigastric tenderness and guarding, mild distension. HR 108, RR 22, BGL 16.4. 12-lead normal.</li><li><b>Also consider:</b> DKA (on empagliflozin).</li></ul><p><b>Less likely:</b> gastroenteritis (no diarrhoea), ACS, obstruction.</p>",
 checks:["Named pancreatitis","Didn't accept the gastro label without testing it","Asked about diarrhoea","Used the pain through to the back","Considered DKA with empagliflozin","Took a 12-lead"],
@@ -3282,7 +3288,7 @@ roDone:"A simple cyst rupture often settles, but heavy internal bleeding from a 
 model:"<p><b>Working diagnosis: ruptured ovarian cyst (uncomplicated).</b></p><ul><li><b>History:</b> sudden sharp left lower abdominal pain mid-cycle after sex, easing over an hour; known ovarian cyst; negative pregnancy test this morning.</li><li><b>Findings:</b> mild LLQ tenderness, no guarding. All vital signs normal.</li><li><b>Red flags (CPG EAS 13.2):</b> abdominal tenderness on palpation. Severe pain at onset.</li></ul><p><b>Less likely:</b> ectopic, diverticulitis, appendicitis, torsion.</p>",
 checks:["Named ruptured ovarian cyst","Asked about her period and pregnancy","Checked for signs of shock","Asked about shoulder-tip pain","Identified the red flag (tenderness)","Gave worsening advice"],
 dispo:{q:"Priya asks if she needs to go anywhere.", opts:[
-  ["She has a red flag (tenderness), so she needs a doctor within two hours. That's ED, or primary care if a clinician there agrees directly to accept her. Give worsening advice",""],
+  ["She has red flags, including abdominal tenderness and severe pain at onset, so she needs a doctor within two hours. That's ED, or primary care if a clinician there agrees directly to accept her. Give worsening advice",""],
   ["No red flags, so she can stay home","Tenderness on palpation is a red flag."],
   ["She must go to ED by ambulance","Primary care is acceptable if its conditions are met."],
   ["See her GP sometime this week","With a red flag, she needs a doctor within two hours."]], a:0,
@@ -3552,7 +3558,7 @@ dispo:{q:"After 30 minutes of observation, Li Na's lips are settling and she has
   ["Minor allergy CPG management with advice to avoid kiwifruit, see her GP about allergy testing, and call 111 for any throat, breathing or faint symptoms",""],
   ["Adrenaline now because her lips are swollen","Lip swelling alone is a skin feature; adrenaline is for systemic signs."],
   ["Leave without advice","She needs avoidance and worsening advice."],
-  ["Transport to ED for anaphylaxis","She doesn't meet the definition."]], a:0, ex:"CPG EAS 12.12: anaphylaxis needs skin features plus respiratory, cardiovascular or gastrointestinal involvement. Swollen lips are a skin feature."},
+  ["Transport to ED for anaphylaxis","She doesn't meet the definition."]], a:0, ex:"CPG EAS 12.12: anaphylaxis needs involvement of two body systems eg skin features plus respiratory, cardiovascular or gastrointestinal involvement. Swollen lips are a skin feature."},
 tip:"The misleading case: swollen lips feel like an emergency. Check every system before you decide."
 });
 
@@ -3627,7 +3633,7 @@ dispo:{q:"Where does Priya go?", opts:[
   ["ED by ambulance",""],
   ["Home with her autoinjector","Everyone treated for anaphylaxis needs a clear recommendation for ambulance transport, usually to ED."],
   ["GP tomorrow","She has airway involvement."],
-  ["Wait to see if the vomiting settles","She's time-critical."]], a:0, ex:"CPG EAS 12.12: anaphylaxis is skin plus respiratory, cardiovascular or gut involvement. Hypotension isn't required."},
+  ["Wait to see if the vomiting settles","She's time-critical."]], a:0, ex:"CPG EAS 12.12: anaphylaxis requires involvement of two body systems eg. skin plus respiratory, cardiovascular or gut involvement. Hypotension isn't required."},
 tip:"You don't need low BP to call anaphylaxis."
 });
 
@@ -3708,7 +3714,7 @@ roDone:"Always examine the back and abdomen, and watch the patient walk.",
 model:"<p><b>Working diagnosis: mechanical back pain (lifting strain).</b></p><ul><li><b>History:</b> sudden low back pain lifting; no leg, bladder, bowel or saddle symptoms.</li><li><b>Findings:</b> paraspinal tenderness, spasm, neurology normal, walks independently.</li><li><b>Flags:</b> none.</li></ul>",
 checks:["Asked about bladder, bowel and saddle sensation","Examined legs","Watched him walk","Examined the abdomen"],
 dispo:{q:"Tevita has no red flags and can walk. What's appropriate?", opts:[
-  ["Stay in the community with oral analgesia, heat, keeping mobile, worsening advice and primary care if not improving in 48 hours",""],
+  ["Following reassessment confirming safe mobilisation, absence of red flags and fulfilment of non-transport criteria, remain in the community with oral analgesia, heat and continued mobilisation, worsening advice and primary care if not improving in 48 hours",""],
   ["ED by ambulance","No red flags."],
   ["Strict bed rest","Keeping mobile is recommended."],
   ["IV analgesia and stay home","IV analgesia is withheld unless pain is very severe and transport to ED is planned."]], a:0, ex:BACK_EX},
@@ -3778,7 +3784,7 @@ dispo:{q:"After methoxyflurane, Dave walks to the staff room. His partner can dr
   ["ED because he couldn't walk at first","He can mobilise now."],
   ["Bed rest","Keep mobile."],
   ["Let him drive his truck home","Not safe while in this much pain."]], a:0, ex:BACK_EX+" One dose of methoxyflurane may be given to help mobilise."},
-tip:"The misleading case: a dramatic presentation, but no red flags once he's moving."
+tip:"The misleading case: a dramatic presentation, but no red flags once he's moving. Reassess the patient after analgesia, including repeat vital signs and safe mobilisation, before deciding that non-transport is appropriate."
 });
 
 /* ---------- Cauda equina 1: classic ---------- */
@@ -3936,7 +3942,7 @@ ex:{keySys:["Musculoskeletal","Neurological","Integumentary / endocrine","Gastro
 dxFb:{"Mechanical back pain / herniated disc":"Back pain with fever, night pain and injecting drug use is never simple back pain.","Pyelonephritis":"Renal angles not tender; the tenderness is over the spine.","Sepsis":"He may be septic. The source looks like his spine, so name the spinal epidural abscess as the working diagnosis."},
 dxAccept:{"Sepsis":"He may well be septic. The source is the spine, so name spinal epidural abscess too."},
 ro:[["Mechanical back pain","Fever, night pain, injecting drug use"],["Pyelonephritis","Renal angles fine; no urinary symptoms"],["Cauda equina from a disc","Fever and infection risk factors"],["Vertebral fracture","Fever, no trauma or osteoporosis"]],
-roDone:"Back pain plus fever is never simple back pain.",
+roDone:"Back pain with fever is a red flag and requires assessment for serious underlying pathology, including spinal infection.",
 model:"<p><b>Working diagnosis: spinal epidural abscess. Time-critical.</b></p><ul><li><b>History:</b> 5 days of worsening back pain, worse at night; fever, rigors; injecting drug use with a recent skin abscess; legs feel heavy.</li><li><b>Findings:</b> temp 38.9, HR 116, focal spinal tenderness, mild bilateral leg weakness.</li></ul>",
 checks:["Asked about drug use without judgement","Found a source on the skin","Checked leg power","Recognised fever as a red flag"],
 dispo:{q:"Where does Jordan go?", opts:[
@@ -3974,7 +3980,7 @@ roDone:"The key question: is this your usual pain, or something different?",
 model:"<p><b>Working diagnosis: acute exacerbation of chronic back pain.</b></p><ul><li><b>History:</b> 15 years of chronic back pain with a pain plan; same pain, worse after gardening; no new symptoms.</li><li><b>Findings:</b> same as her usual pattern; neurology, abdomen and vital signs normal.</li></ul>",
 checks:["Asked if it's the same as usual","Asked about her pain plan","Still checked the red flags","Recorded the codeine intolerance"],
 dispo:{q:"What's the best plan for Sue?", opts:[
-  ["Follow her pain plan and the chronic pain CPG, stay in the community, worsening advice, and link back with her GP or pain clinic",""],
+  ["Follow her pain management plan and assess for new pathology. Methoxyflurane is not indicated for acute exacerbations of chronic pain under CPG 1.19, stay in the community, worsening advice, and link back with her GP or pain clinic",""],
   ["ED every time she flares","No red flags; she's managing at home with her plan."],
   ["Tell her it's all in her head","Chronic pain is real."],
   ["Stop all her usual medicines","Follow her plan."]], a:0, ex:"CPG EAS 1.19 covers acute exacerbations of chronic pain. Red flags from CPG EAS 13.7 still apply."},
@@ -4079,7 +4085,7 @@ vEx:"Raised BP (common with nosebleeds), otherwise normal. No signs of significa
 ex:{keySys:["Gastrointestinal / genitourinary","Integumentary / endocrine"], f:{"Gastrointestinal / genitourinary|Abdomen: inspection and palpation":"Soft and non-tender, including the epigastrium.","Integumentary / endocrine|Skin: colour, temperature and moisture":"Normal colour. Dried blood in the right nostril, fresh blood trickling down the back of the throat."}, key:BLD_KEY},
 dxFb:{"Upper GI bleed":"He vomited swallowed blood. The source is the nose: blood in the nostril and down the throat, a soft abdomen and normal stools.","Lower GI bleed":"No rectal bleeding."},
 ro:[["Upper GI bleed","Blood in the nostril and throat; abdomen soft; stools normal"],["Haemoptysis","No cough; blood comes from the nose"],["Varices","No liver disease; normal vital signs"],["Major blood loss","Normal HR and BP"]],
-roDone:"Always look in the nose and throat when someone vomits blood.",
+roDone:"Always look in the nose and throat when someone vomits blood. Consider epistaxis as a source of swallowed blood, while assessing for upper gastrointestinal haemorrhage.",
 model:"<p><b>Working diagnosis: posterior epistaxis with swallowed blood, on aspirin.</b></p><ul><li><b>History:</b> woke choking on blood; dry, crusty right nostril; aspirin; no abdominal pain, normal stools.</li><li><b>Findings:</b> blood in the right nostril and down the throat, soft abdomen, stable vital signs.</li></ul>",
 checks:["Looked in the nose and throat","Asked about stools","Asked about aspirin","Didn't anchor on a GI bleed"],
 dispo:{q:"Raj's bleeding is slowing but still trickling down his throat. What's appropriate?", opts:[
@@ -4252,11 +4258,11 @@ roDone:"Bright red blood on the paper after straining is usually from haemorrhoi
 model:"<p><b>Working diagnosis: minor lower GI bleed (likely haemorrhoids from straining).</b></p><ul><li><b>History:</b> constipation, straining, bright red blood on the paper.</li><li><b>Findings:</b> normal vital signs, soft abdomen.</li></ul>",
 checks:["Assessed for significant loss","Asked about red flags for bowel cancer","Reassured appropriately"],
 dispo:{q:"What's appropriate for Tim?", opts:[
-  ["Stay home with advice, see his GP for review, and call 111 for heavy bleeding, dizziness or black stools",""],
-  ["ED by ambulance","He's stable with minor bleeding."],
+  ["Recommend medical assessment for rectal bleeding. At EMT level, recommend ED assessment or seek clinical advice regarding an appropriate alternative referral",""],
+  ["Time-critical transport to ED","He's stable with minor bleeding, so it isn't time-critical."],
   ["No follow-up","He needs GP review of rectal bleeding."],
   ["Tell him it's definitely nothing","His GP should still examine him."]], a:0, ex:"CPG EAS 12.15."},
-tip:"Minor bleeding still deserves a GP review."
+tip:"Rectal bleeding needs a medical assessment, even when he's stable."
 });
 
 /* ---------- Miscarriage 1: classic ---------- */
@@ -4352,7 +4358,7 @@ roDone:"Every woman of reproductive age with abdominal pain or bleeding: ask abo
 model:"<p><b>Working diagnosis: miscarriage (pregnancy not previously known).</b></p><ul><li><b>History:</b> last period 7 weeks ago, weeks of nausea; heavy bleeding with clots and tissue, central cramps.</li><li><b>Findings:</b> HR 94, otherwise stable, central tenderness.</li><li><b>Not yet excluded:</b> ectopic pregnancy (no scan).</li></ul>",
 checks:["Asked about the last period","Recognised a likely pregnancy","Considered ectopic","Estimated bleeding"],
 dispo:{q:"What's appropriate for Kayla?", opts:[
-  ["ED assessment (usually by ambulance): bleeding in a likely early pregnancy with no scan, so ectopic can't be excluded",""],
+  ["A clear recommendation for ED by ambulance: bleeding in a likely early pregnancy with no scan, so ectopic can't be excluded",""],
   ["Painkillers and home","Ectopic hasn't been ruled out."],
   ["GP next week","Too slow."],
   ["Pregnancy test at the pharmacy","She needs assessment today."]], a:0, ex:"CPG EAS 8.5; CPG EAS 13.2 red flag: female aged 10–50 with an overdue period."},
@@ -4451,7 +4457,7 @@ dxAccept:{"Hypovolaemic shock":"Correct; the cause is postpartum haemorrhage."},
 ro:[["Normal blood loss","Over 1 litre with shock"],["Tear","Uterus soft and boggy"],["Retained placenta","Placenta complete"],["Amniotic fluid embolism","Collapse matches the bleeding"]],
 roDone:"Feel the uterus: soft and boggy points to atony.",
 model:"<p><b>Working diagnosis: primary postpartum haemorrhage from uterine atony. Time-critical.</b></p><ul><li><b>History:</b> fast labour, big baby, previous heavy bleed; gushing since the placenta delivered.</li><li><b>Findings:</b> over 1 litre, HR 126, BP 86/52, CRT 4 seconds, soft boggy uterus.</li></ul>",
-checks:["Estimated the loss","Felt the uterus","Checked the placenta was complete","Used the adult EWS after birth"],
+checks:["Estimated the loss","Felt the uterus","Checked the placenta was complete","Used the maternity EWS after birth"],
 dispo:{q:"Where does Lily go?", opts:[
   ["Time-critical transport to a hospital with obstetric services, treating en route and notifying early",""],
   ["Wait for the midwife","Time-critical."],
@@ -4471,7 +4477,7 @@ scene:"A flat. Maria is on the couch with the baby in a bassinet. She looks flus
 ps:{resp:"She answers clearly.", avpu:"A", air:"Patent.", breath:"Slightly fast.", circ:"Radial pulse fast. Skin hot. CRT 2 seconds.",
   sweep:{need:false, why:"The source is vaginal bleeding."}, dis:"Alert and oriented.", gcs:[4,5,6], env:"Lounge.", move:"carry", moveWhy:"Carry; she's bleeding and febrile."},
 f1:{open:"\"The bleeding had almost stopped, then today it got really heavy again. And I've got a fever.\"",
-  sx:[{label:"bleeding", S:"Heavy, with clots, smelly.", O:"Today.", C:"Fever, lower tummy ache.", A:"Nothing.", T:"Steady.", E:"Birth 9 days ago."}],
+  sx:[{label:"bleeding", S:"Heavy bleeding with clots and an offensive smell. Quantify the estimated blood loss.", O:"Today.", C:"Fever, lower tummy ache.", A:"Nothing.", T:"Steady.", E:"Birth 9 days ago."}],
   pn:{dizzy:"\"A little.\"", infection:"\"Hot and shivery.\"", pain_else:"Lower tummy ache.", previous:"No."},
   extra:[{n:"Birth details", q:"How was the birth?", a:"\"Long labour, and the placenta had to be pulled out by hand.\"", key:true}], key:["dizzy","infection","pain_else"]},
 f2:{pmh:"Nil.", meds:"Paracetamol.", compliance:"Yes.", allergies:"None.", surgery:"Manual removal of placenta.", key:["pmh","surgery"]},
@@ -4483,11 +4489,11 @@ ex:{keySys:["Gastrointestinal / genitourinary"], f:{"Gastrointestinal / genitour
 dxFb:{"Sepsis":"She may be developing sepsis; the cause is a secondary PPH with likely retained tissue and infection.","Urinary tract infection (UTI)":"No urinary symptoms; heavy smelly vaginal bleeding with a tender uterus.","Lower GI bleed":"Bleeding is vaginal."},
 dxAccept:{"Sepsis":"Possible. Name the source too: secondary postpartum haemorrhage with infection."},
 ro:[["Normal lochia","Heavy, smelly, with fever"],["UTI","No urinary symptoms; tender uterus"],["Lower GI bleed","Vaginal source"],["Shock","BP holding for now"]],
-roDone:"PPH can happen up to 12 weeks after birth (secondary PPH).",
+roDone:"PPH can happen up to 12 weeks after birth (secondary PPH) CPG EAS 8.2 applies to estimated blood loss greater than 500 mL within six weeks of birth.",
 model:"<p><b>Working diagnosis: secondary postpartum haemorrhage (likely retained tissue with infection).</b></p><ul><li><b>History:</b> 9 days after birth, manual removal of placenta; heavy smelly bleeding, fever.</li><li><b>Findings:</b> temp 38.6, HR 112, tender uterus.</li></ul>",
 checks:["Asked about the birth","Recognised secondary PPH","Considered sepsis","Thought about the baby's care"],
 dispo:{q:"Where does Maria go?", opts:[
-  ["Transport to a hospital with obstetric services (bringing the baby if feasible), considering sepsis",""],
+  ["Urgent transport by ambulance to a hospital with obstetric services, considering maternal sepsis and secondary postpartum haemorrhage. Notify the receiving hospital and LMC",""],
   ["GP tomorrow","Heavy bleeding with fever."],
   ["Midwife phone advice only","She needs assessment."],
   ["Stay home and rest","Too unwell."]], a:0, ex:"CPG EAS 8.2; CPG EAS 6.2 if sepsis criteria are met."},
@@ -4539,7 +4545,7 @@ dispo:{q:"Wiremu asks if Aroha can just drive him to the doctor.", opts:[
   ["Aroha can drive him to ED if she's careful","He could deteriorate on the way, with nobody to help. The CPG says all patients with suspected myocardial ischaemia should get a clear recommendation for transport by ambulance."],
   ["Wait twenty minutes to see if the pain settles","Waiting delays treatment for a STEMI. Time is myocardium."],
   ["Refer him to his GP today","A GP can't treat a STEMI. He needs hospital now."]], a:0,
-  ex:"CPG EAS 3.2: all patients with suspected myocardial ischaemia should receive a clear recommendation to be transported to a medical facility by ambulance. With a STEMI pattern, the STEMI pathway guideline applies, so recognise it early."},
+  ex:"CPG EAS 3.2: all patients with suspected myocardial ischaemia should receive a clear recommendation to be transported to a medical facility by ambulance. With a STEMI pattern, the STEMI pathway guideline applies, so recognise it early. Get clinical advice, activate the appropriate STEMI pathway, obtain additional right-sided leads for suspected inferior STEMI and follow clinical advice regarding destination."},
 tip:"His EWS was only 4. A STEMI can have a low EWS (CPG EAS 1.26). The 12-lead found it, and so did the history."
 });
 
@@ -4970,7 +4976,7 @@ roDone:"Viral myocarditis can cause heart failure and dangerous arrhythmias in y
 model:"<p><b>Working diagnosis: myocarditis.</b></p><ul><li><b>History:</b> two days of dull central chest pain, palpitations and worsening breathlessness two weeks after a flu-like illness. Breathless on minimal exertion and better propped up.</li><li><b>Findings:</b> HR 124 and irregular at times, RR 24, BP 104/66, SpO₂ 95%, temp 37.9 °C. Fine crackles at both bases, slightly raised neck veins.</li><li><b>12-lead:</b> printout read frequent premature ventricular complexes and T-wave abnormality. Transmitted; the review found widespread T-wave changes, no STEMI.</li></ul><p><b>Less likely:</b> pericarditis (not positional, no rub), pneumonia (no productive cough, bilateral crackles with raised neck veins), panic (objective findings).</p>",
 checks:["Named myocarditis","Linked it to the recent viral illness","Used palpitations and the ECG findings","Used the signs of heart failure (crackles, neck veins, orthopnoea)","Ruled out pericarditis with a finding","Used abnormal vital signs with numbers"],
 dispo:{q:"Mateo asks if he can sleep it off and see how he is tomorrow.", opts:[
-  ["Give a clear recommendation for transport to ED by ambulance now, and explain why",""],
+  ["Recommend urgent ED transport by ambulance, with cardiac monitoring and consideration of advanced backup if cardiovascular compromise develops",""],
   ["Agree, and tell him to see his GP tomorrow","His heart is struggling now. Myocarditis can cause sudden arrhythmias."],
   ["Suggest his flatmate drives him to ED","He could deteriorate on the way, and the stairs and the car journey are both exertion."],
   ["Leave paracetamol and fluids advice","That doesn't address a heart that's failing."]], a:0,
@@ -5017,7 +5023,7 @@ dxFb:{"Acute coronary syndrome (ACS)":"The printout says acute MI suspected, so 
   "Myocarditis":"They can overlap, but he has no palpitations, breathlessness or signs of heart failure."},
 ro:[["ACS","Review: not a STEMI pattern; sharp, positional pain with a rub"],["Pleurisy","Rub keeps time with his heartbeat, not his breathing"],["Chest wall pain","Not reproduced on palpation"],["Cardiac tamponade","Normal BP, neck veins not raised"],["Pulmonary embolism","No risk factors, SpO₂ 98%"]],
 roDone:"Pericarditis can progress to an effusion and tamponade, so keep reassessing his BP and neck veins.",
-model:"<p><b>Working diagnosis: pericarditis.</b></p><ul><li><b>History:</b> sharp central chest pain to the top of the left shoulder after a viral illness, worse lying flat and breathing in, eased by sitting up and leaning forward. 8/10 lying flat, 3/10 leaning forward.</li><li><b>Findings:</b> HR 102, temp 37.9 °C, BP 124/78, SpO₂ 98%. A rub with each heartbeat, loudest leaning forward.</li><li><b>12-lead:</b> printout read acute MI suspected. Transmitted; review found ST elevation in most leads but not a STEMI pattern.</li></ul><p><b>Less likely:</b> ACS (review: not a STEMI pattern; positional pain, rub), pleurisy (rub follows the heartbeat), chest wall pain (his idea; not reproducible), tamponade (normal BP and neck veins).</p>",
+model:"<p><b>Working diagnosis: pericarditis.</b></p><ul><li><b>History:</b> sharp central chest pain to the top of the left shoulder after a viral illness, worse lying flat and breathing in, eased by sitting up and leaning forward. 8/10 lying flat, 3/10 leaning forward.</li><li><b>Findings:</b> HR 102, temp 37.9 °C, BP 124/78, SpO₂ 98%. A rub with each heartbeat, loudest leaning forward.</li><li><b>12-lead:</b> printout read acute MI suspected. Transmitted; review found ST elevation in most leads but not a STEMI pattern.</li></ul><p><b>Less likely:</b> ACS (review: not a STEMI pattern; positional pain, rub), pleurisy (rub follows the heartbeat), chest wall pain (his idea; not reproducible), tamponade (no current evidence of significant haemodynamic compromise: normal BP and neck veins, although a normal BP does not exclude early tamponade).</p>",
 checks:["Named pericarditis","Used the positional pain and leaning-forward relief","Used the rub and where it was heard","Transmitted the 12-lead for review and used the result","Linked it to the recent viral illness","Checked for tamponade"],
 dispo:{q:"Daniel asks if he can just take more ibuprofen and stay home.", opts:[
   ["Give a clear recommendation for ED assessment by ambulance, and explain why",""],
@@ -5492,12 +5498,12 @@ roDone:"Epigastric pain after 20 weeks is a pre-eclampsia red flag. A normal BP 
 model:"<p><b>Working diagnosis: GORD of pregnancy.</b></p><ul><li><b>History:</b> burning lower chest and epigastric pain rising into the throat at 30 weeks, worse after food and lying flat, better sitting up, with a sour taste. Recurring heartburn this pregnancy.</li><li><b>Pre-eclampsia screen negative:</b> BP 114/70 (normal at every antenatal check), no headache, no visual change, no face or hand swelling, no RUQ tenderness.</li><li><b>Baby:</b> moving normally. No bleeding or fluid loss.</li></ul><p><b>Less likely:</b> pre-eclampsia (normal BP, negative screen), ACS, biliary colic, PE.</p>",
 checks:["Named GORD","Screened for pre-eclampsia, with BP","Asked about headache and vision","Asked about the baby's movements and bleeding","Asked about her LMC","Positioned her sitting or tilted left"],
 dispo:{q:"What do you do next?", opts:[
-  ["Contact her midwife (LMC) to discuss: epigastric pain at 30 weeks needs pre-eclampsia properly ruled out with tests you can't do on scene",""],
+  ["Recommend urgent medical assessment and contact her LMC to coordinate the referral: epigastric pain at 30 weeks needs pre-eclampsia properly ruled out with tests you can't do on scene",""],
   ["Advise antacids and leave, as her BP is normal","Her BP is reassuring, but epigastric pain after 20 weeks needs her LMC involved."],
   ["Transport her to ED without talking to anyone","For a pregnancy-related problem, her LMC should be involved in the decision about where she goes (CPG EAS 8.3)."],
   ["Tell her it's definitely heartburn","You can't rule out pre-eclampsia without tests."]], a:0,
   ex:"CPG EAS 8.3: for a pregnancy-related condition, clarify who's in charge and involve the LMC. Pre-eclampsia can present with epigastric pain, so it needs testing."},
-tip:"Epigastric pain after 20 weeks is a pre-eclampsia red flag. Check her BP, ask about headache and vision, and involve her LMC."
+tip:"Epigastric pain after 20 weeks may indicate pre-eclampsia. Pregnancy with abdominal pain is also a red flag under CPG 13.2. Check her BP, ask about headache and vision, and involve her LMC."
 });
 
 /* ---------- GORD 3: older man on NSAIDs ---------- */
@@ -5586,7 +5592,7 @@ roDone:"Check the BGL in anyone with an altered level of consciousness.",
 model:"<p><b>Working diagnosis: hypoglycaemia.</b></p><ul><li><b>History:</b> type 1 diabetes; usual insulin, then no lunch and a hard workout; 15 minutes of confusion, sweating and shaking.</li><li><b>Findings:</b> confused (GCS 14), pale, sweaty, no focal signs. BGL 2.1, HR 108.</li><li><b>Clear cause:</b> missed meal and exercise. No red flags so far.</li></ul><p><b>Less likely:</b> intoxication, stroke, hyperglycaemia, head injury.</p>",
 checks:["Named hypoglycaemia","Checked BGL with their own meter","Identified the cause","Asked about overdose","Went through the CPG red flags","Knew the criteria for not transporting"],
 dispo:{q:"After oral glucose, Tama's BGL is 6.2 and he's back to normal. His partner can stay with him. What does the CPG allow?", opts:[
-  ["Treatment without transport, if he eats a meal, his partner stays for four hours, the information sheet is explained, and he's advised to have his treatment reviewed",""],
+  ["Treatment without transport may be appropriate following full recovery and confirmation of sustained BGL above 3.5 mmol/L at least ten minutes after the final glucose administration, if he eats a meal, his partner stays for four hours, the information sheet is explained, and he's advised to have his treatment reviewed",""],
   ["He must go to ED after any hypo","Non-transport is allowed if the criteria are met."],
   ["Leave as soon as his BGL is above 3.5","He needs a meal, a competent adult for four hours, and the information sheet."],
   ["He can drive home now","Not until he's eaten and fully recovered; he should avoid driving for now."]], a:0, ex:HYPO_EX},
@@ -5624,8 +5630,8 @@ ex:{keySys:["Neurological","Integumentary / endocrine"],
   key:DIAB_KEY},
 dxFb:{"Ischaemic stroke":"His wife's fear, and he has some focal signs. But his BGL is 1.9. Hypoglycaemia can cause stroke-like signs, and the CPG says to treat it with the hypoglycaemia guideline, not the stroke guideline.",
   "Sepsis":"He has a cold, but he's afebrile and his BGL explains this."},
-ro:[["Stroke","BGL 1.9: treat as hypoglycaemia (CPG EAS 12.6)"],["Sepsis","Afebrile"],["Hyperglycaemia","BGL low"],["Intoxication","No alcohol"]],
-roDone:"Gliclazide is cleared by the kidneys. Kidney disease, a dose increase and eating less all raise the risk of prolonged hypoglycaemia.",
+ro:[["Stroke","BGL 1.9: treat as hypoglycaemia (CPG EAS 5.3). Reassess neurological findings following correction."],["Sepsis","Afebrile"],["Hyperglycaemia","BGL low"],["Intoxication","No alcohol"]],
+roDone:"Gliclazide is primarily metabolised in the liver, with metabolites excreted in urine. Renal impairment increases the risk of prolonged hypoglycaemia. Kidney disease, a dose increase and eating less all raise the risk of prolonged hypoglycaemia.",
 model:"<p><b>Working diagnosis: hypoglycaemia (gliclazide), mimicking a stroke.</b></p><ul><li><b>History:</b> type 2 diabetes; gliclazide dose doubled last month; chronic kidney disease; eating poorly with a cold; found confused and sweaty.</li><li><b>Findings:</b> GCS 12 (E3 V3 M6); mild left arm drift; BGL 1.9.</li><li><b>CPG EAS 5.3 red flag:</b> taking an oral hypoglycaemic, with hypoglycaemia (a sulfonylurea effect that can recur).</li></ul><p><b>Less likely:</b> stroke, sepsis, hyperglycaemia, intoxication.</p>",
 checks:["Named hypoglycaemia","Checked BGL before assuming a stroke","Knew the CPG says to use the hypoglycaemia guideline instead of the stroke one","Linked it to gliclazide and kidney disease","Identified the red flag","Planned to recheck BGL every 10 minutes"],
 dispo:{q:"After treatment, Noel's BGL is 6.8 and his signs have resolved. What now?", opts:[
@@ -5721,7 +5727,7 @@ roDone:"Vomiting stops people eating, so they skip insulin. Without insulin, typ
 model:"<p><b>Working diagnosis: DKA.</b></p><ul><li><b>History:</b> type 1 diabetes; a viral illness; vomiting, so insulin skipped; thirst, polyuria, abdominal pain; previous DKA.</li><li><b>Findings:</b> deep, fast breathing with fruity breath; dehydrated; CRT 3 seconds. BGL 28.4, ketones 5.6, HR 122, RR 30, BP 102/62.</li></ul><p><b>Less likely:</b> gastroenteritis alone, panic, appendicitis, HHS.</p>",
 checks:["Named DKA","Measured ketones","Asked about missed insulin","Didn't coach her breathing","Recognised dehydration","Identified the trigger"],
 dispo:{q:"What's the right referral decision?", opts:[
-  ["A clear recommendation for ED by ambulance, with paramedic backup if she has signs of hypovolaemia",""],
+  ["A clear recommendation for ED by ambulance, with paramedic backup because she has signs of hypovolaemia and impaired peripheral perfusion",""],
   ["Advise her to take her insulin and fluids at home","DKA needs ED."],
   ["GP today","She needs ED."],
   ["Give her some of her quick-acting insulin and stay with her","There's no role for out-of-hospital insulin."]], a:0,
@@ -5950,7 +5956,7 @@ roDone:"Illness and sugary drinks raise blood glucose. Check ketones to make sur
 model:"<p><b>Working diagnosis: hyperglycaemia without DKA or HHS, from a viral illness and sugary drinks.</b></p><ul><li><b>History:</b> type 2 diabetes; a cold for three days; lemonade for his throat; BGL 18–19.</li><li><b>Findings:</b> well, hydrated, clear chest. BGL 18.6, ketones 0.2, vital signs normal.</li></ul><p><b>Less likely:</b> DKA, HHS, pneumonia, sepsis.</p>",
 checks:["Named hyperglycaemia","Measured ketones","Checked for DKA and HHS features","Identified the trigger","Checked hydration","Advised about sugary drinks"],
 dispo:{q:"What's the most appropriate plan?", opts:[
-  ["No DKA or HHS: he can stay home, with advice about sugary drinks, a GP review of his diabetes soon, and worsening advice (vomiting, drowsiness, fast breathing)",""],
+  ["DKA and HHS appear unlikely. Recommend primary care assessment, provided the non-transport criteria are met. He can stay home, with advice about sugary drinks, a GP review of his diabetes soon, and worsening advice (vomiting, drowsiness, fast breathing)",""],
   ["ED by ambulance","There's no DKA or HHS, and he's well."],
   ["Give him some insulin","There's no role for out-of-hospital insulin."],
   ["Leave without advice","He needs worsening advice and follow-up."]], a:0,
@@ -5991,7 +5997,7 @@ roDone:"Steroids commonly raise blood glucose, especially in the afternoon.",
 model:"<p><b>Working diagnosis: steroid-induced hyperglycaemia.</b></p><ul><li><b>History:</b> type 2 diabetes; day 4 of prednisone 40 mg; BGL in the twenties; mild thirst and polyuria.</li><li><b>Findings:</b> alert, hydrated. BGL 21.4, ketones 0.3.</li></ul><p><b>Less likely:</b> DKA, HHS, sepsis, COPD exacerbation.</p>",
 checks:["Named hyperglycaemia","Linked it to prednisone","Measured ketones","Checked for HHS features","Checked hydration","Arranged a GP review"],
 dispo:{q:"What's the most appropriate plan?", opts:[
-  ["No DKA or HHS: a clear recommendation for her GP to review her diabetes treatment today or tomorrow, with worsening advice",""],
+  ["DKA and HHS appear unlikely based on the current clinical findings: a clear recommendation for her GP to review her diabetes treatment today or tomorrow, with worsening advice",""],
   ["Tell her to stop the prednisone","Don't stop it without medical advice."],
   ["ED by ambulance","There's no DKA or HHS, but she needs a GP review."],
   ["No follow-up","She needs her treatment reviewed."]], a:0,
@@ -6075,7 +6081,7 @@ roDone:"Read their emergency plan.",
 model:"<p><b>Working diagnosis: adrenal crisis triggered by gastroenteritis. Time-critical.</b></p><ul><li><b>History:</b> Addison's, vomiting since last night, missed hydrocortisone.</li><li><b>Findings:</b> BP 76/44, HR 126, BGL 3.2, peaked T waves, abdominal tenderness.</li></ul>",
 checks:["Read the emergency plan","Checked the BGL","Did a 12-lead","Moved early"],
 dispo:{q:"What's the plan for Katie?", opts:[
-  ["Treat per CPG and her emergency plan, then ED by ambulance, time-critical",""],
+  ["Time-critical ED transport by ambulance. Request ICP/CCP backup because hyperkalaemia is suspected in addition to adrenal crisis and shock. Follow CPG 12.16 and her emergency plan",""],
   ["Fluids at home","She's in crisis."],
   ["Wait for the vomiting to stop","Time-critical."],
   ["GP","Too slow."]], a:0, ex:ADR_EX},
@@ -6101,14 +6107,14 @@ f3:{living:"Lives with his wife.", smoke:"No.", alcohol:"Rarely.", activity:"Red
 f4:{ideas:"\"A virus.\"", concerns:"Wife: \"He's never been this weak.\"", expectations:"\"Check him.\""},
 v:{hr:112, hrq:"regular", rr:18, sbp:88, dbp:52, spo2:96, temp:37.6, bgl:3.7, pain:3, crt:"3 seconds", crtAbn:true},
 vEx:"Hypotension, tachycardia, low-normal BGL.",
-ex:{keySys:["Integumentary / endocrine","Cardiovascular","Respiratory"], f:{"Cardiovascular|Lying and standing BP":"Falls to 70 systolic sitting up, with dizziness.","Respiratory|Auscultation":"Clear."}, key:ENDO_KEY},
+ex:{keySys:["Integumentary / endocrine","Cardiovascular","Respiratory"], f:{"Cardiovascular|Lying and standing BP":"Postural BP assessment is inappropriate because of existing hypotension and suspected adrenal crisis.","Respiratory|Auscultation":"Clear."}, key:ENDO_KEY},
 dxFb:{"Viral respiratory illness / URTI":"A mild cold is the stress; stopping long-term steroids suddenly is the cause.","Sepsis":"No significant source; recently stopped steroids.","Hypovolaemic shock":"No fluid or blood loss.","Cushing's syndrome":"The opposite: too little cortisol after stopping steroids."},
 ro:[["Viral illness alone","Hypotension after stopping steroids"],["Sepsis","Chest clear, mild cold only"],["Hypovolaemia","No fluid loss"],["ACS","No chest pain"]],
 roDone:"Always ask about steroids, including recently stopped ones.",
 model:"<p><b>Working diagnosis: adrenal insufficiency / crisis after suddenly stopping long-term prednisone.</b></p><ul><li><b>History:</b> prednisone 15 mg for over a year, stopped a week ago; a mild cold.</li><li><b>Findings:</b> BP 88/52, postural drop to 70, HR 112, BGL 3.7.</li></ul>",
 checks:["Asked about steroids","Did lying and standing BP","Checked the BGL"],
 dispo:{q:"Where does Peter go?", opts:[
-  ["Treat per CPG 12.16 and ED by ambulance",""],
+  ["ED by ambulance, with early backup for hypotension and suspected adrenal crisis. Follow CPG 12.16",""],
   ["Restart his tablets tomorrow","He's hypotensive now."],
   ["GP next week","Too slow."],
   ["Rest and fluids","He needs treatment and hospital."]], a:0, ex:ADR_EX},
@@ -6175,7 +6181,7 @@ roDone:"A dialysis patient who has missed a session is hyperkalaemic until prove
 model:"<p><b>Working diagnosis: hyperkalaemia with severe ECG changes. Time-critical.</b></p><ul><li><b>History:</b> missed dialysis; weakness, palpitations.</li><li><b>Findings:</b> HR 48, peaked T, flat P, QRS 0.14 s.</li></ul>",
 checks:["Asked about dialysis","Did and transmitted a 12-lead","Avoided the fistula arm","Recognised severe changes"],
 dispo:{q:"Where does Sione go?", opts:[
-  ["ED by ambulance, time-critical, with backup",""],
+  ["Time-critical ED transport by ambulance, with continuous cardiac monitoring and ICP/CCP backup for severe ECG changes",""],
   ["Book dialysis for Monday","Severe ECG changes now."],
   ["GP","Time-critical."],
   ["Wait for the car to be fixed","He needs ED now."]], a:0, ex:K_EX},
@@ -6209,7 +6215,7 @@ roDone:"Kidney disease, dehydration and potassium-raising medicines add up.",
 model:"<p><b>Working diagnosis: hyperkalaemia from dehydration, CKD and potassium-raising medicines. Time-critical.</b></p><ul><li><b>History:</b> three days of diarrhoea; new spironolactone plus cilazapril and potassium supplements; CKD.</li><li><b>Findings:</b> HR 52, peaked T waves, flat P waves, dry.</li></ul>",
 checks:["Asked about new medicines","Did and transmitted a 12-lead","Recognised the combination"],
 dispo:{q:"Where does Marjorie go?", opts:[
-  ["ED by ambulance: suspected hyperkalaemia with bradycardia",""],
+  ["ED by ambulance with continuous cardiac monitoring and ICP/CCP backup: bradycardia is classified as a severe ECG change in suspected hyperkalaemia",""],
   ["Fluids at home","She needs ED for potassium."],
   ["GP blood test next week","Time-critical."],
   ["Stop her potassium tablets and leave","She needs ED now."]], a:0, ex:K_EX},
@@ -6242,7 +6248,7 @@ roDone:"Everything slows down: heart, thinking, bowels.",
 model:"<p><b>Working diagnosis: hypothyroidism (untreated, ran out of thyroxine).</b></p><ul><li><b>History:</b> no thyroxine for three months; tired, cold, weight gain, constipation.</li><li><b>Findings:</b> HR 54, temp 35.9, puffy face, dry skin; alert.</li></ul>",
 checks:["Asked about thyroxine","Checked the BGL","Assessed for myxedema coma"],
 dispo:{q:"What's appropriate for Ngaire?", opts:[
-  ["Stay home and see her GP within a day or two to restart thyroxine, with worsening advice (drowsiness, getting colder, confusion)",""],
+  ["Recommend prompt primary care assessment to review untreated hypothyroidism, bradycardia and reduced temperature. Non-transport is appropriate only if the generic criteria are met, with worsening advice (drowsiness, getting colder, confusion)",""],
   ["ED by ambulance","She's alert and stable."],
   ["No follow-up","She needs her thyroxine restarted."],
   ["Hot bath","Not needed; treat the cause."]], a:0, ex:"No specific CPG. Escalate if drowsy, hypothermic or hypotensive."},
@@ -6276,7 +6282,7 @@ roDone:"Cold, slow and sleepy, with puffy features and stopped thyroxine.",
 model:"<p><b>Working diagnosis: myxedema coma, likely triggered by a chest infection. Time-critical.</b></p><ul><li><b>History:</b> stopped thyroxine, recent cough, cold weather.</li><li><b>Findings:</b> GCS 11, HR 42, RR 8, BP 84/50, temp 33.6, puffy face, right basal crackles.</li></ul>",
 checks:["Looked for the medicines","Measured temperature","Checked the BGL","Found the trigger"],
 dispo:{q:"Where does Eileen go?", opts:[
-  ["ED by ambulance, time-critical",""],
+  ["Time-critical transport to ED by ambulance, with ICP/CCP backup for inadequate breathing. Support ventilation, prevent further heat loss and consider an underlying infection",""],
   ["Warm her at home","She needs hospital treatment."],
   ["GP visit","Time-critical."],
   ["Restart thyroxine and leave","Far too unwell."]], a:0, ex:"CPG EAS 11.4 Hypothermia; no specific CPG for myxedema coma."},
@@ -6313,7 +6319,7 @@ dispo:{q:"Where does Tom go?", opts:[
   ["ED by ambulance, time-critical",""],
   ["Mental health crisis team","Fever and seizure: medical cause."],
   ["GP","Time-critical."],
-  ["Paracetamol and rest","Too unwell."]], a:0, ex:"CPG EAS 6.10 Fever; CPG EAS 5.8 Seizures."},
+  ["Paracetamol and rest","Too unwell."]], a:0, ex:"Consider encephalitis, meningitis and bacterial sepsis given fever and new altered mental status. Refer to CPG EAS 6.2 Bacterial Sepsis, CPG EAS 6.10 Fever; CPG EAS 5.8 Seizures."},
 tip:"Meningitis affects the lining; encephalitis affects the brain itself."
 });
 
@@ -6341,7 +6347,7 @@ dxFb:{"Acute coronary syndrome (ACS)":"No chest pain and no ischaemic changes.",
 ro:[["Sinus tachycardia","12-lead shows AF"],["ACS","No chest pain or ischaemic changes"],["Panic","Documented arrhythmia"],["Heart failure","Chest clear, no oedema"]],
 roDone:"Capture the rhythm on a 12-lead while it's happening.",
 model:"<p><b>Working diagnosis: new-onset atrial fibrillation with rapid ventricular response, without compromise.</b></p><ul><li><b>History:</b> sudden fast irregular palpitations after wine, no chest pain.</li><li><b>Findings:</b> HR 148 irregular, BP 128/78, chest clear, AF on 12-lead.</li></ul>",
-checks:["Did and transmitted a 12-lead","Assessed for signs of compromise","Asked about alcohol"],
+checks:["Did and transmitted a 12-lead","Assessed for signs of compromise","Asked about alcohol and assessed for secondary causes of AF, including sepsis, dehydration and blood loss."],
 dispo:{q:"Where does Geoff go?", opts:[
   ["ED: new AF with a fast rate needs assessment, even without compromise",""],
   ["Home, it'll settle","New AF needs assessment."],
@@ -6530,7 +6536,7 @@ complaints:["Environmental / poisoning","Altered consciousness / confusion"],
 patient:{name:"Josie Walker", pronoun:"she", age:27},
 mdt:"27-year-old female, collapsed during a run. Conscious and breathing.",
 scene:"A finish chute on a 29°C day. Josie is on the ground, flushed, confused, trying to get up and keep running.",
-ps:{resp:"She talks nonsense.", avpu:"A", avpuWhy:"Eyes open, but confused.", air:"Patent.", breath:"Fast.", circ:"Radial pulse fast. Skin hot and flushed. CRT 3 seconds.",
+ps:{resp:"She talks, but she's confused: she can't say where she is or what time it is, and keeps saying she has to finish the race.", avpu:"A", avpuWhy:"Eyes open, but confused.", air:"Patent.", breath:"Fast.", circ:"Radial pulse fast. Skin hot and flushed. CRT 3 seconds.",
   sweep:{need:false, why:"Collapsed onto grass, no head strike seen."}, dis:"Disoriented, agitated. Moves all limbs.", gcs:[4,4,6], env:"Hot, sunny finish area. Shade and ice nearby.", move:"carry", moveWhy:"Cool her rapidly on scene first; it takes priority over transport."},
 f1:{open:"Friend: \"She was fine until 18 km, then started weaving and fell.\"",
   sx:[{label:"collapse", S:"Weaving, then collapsed.", O:"15 minutes ago.", C:"Confused, vomited once.", A:"Nothing.", T:"Not improving.", E:"Hot day, ran hard."}],
@@ -6548,7 +6554,7 @@ roDone:"Significant neurological disturbance (confusion, altered consciousness, 
 model:"<p><b>Working diagnosis: severe hyperthermia (exertional). Time-critical.</b></p><ul><li><b>History:</b> hot-day half marathon, collapsed at 18 km, confused, vomited.</li><li><b>Findings:</b> temp 41.2, HR 146, RR 30, BP 98/56, GCS 14, agitated.</li></ul>",
 checks:["Checked the BGL","Recognised severe hyperthermia","Prioritised cooling on scene","Asked about supplements"],
 dispo:{q:"What's the plan for Josie?", opts:[
-  ["Rapid cooling on scene first (immersion if available), then ED by ambulance",""],
+  ["Rapid cooling on scene first (immersion if available), with early back-up requested for IV fluids and sedation if agitation gets in the way of cooling, then ED by ambulance",""],
   ["Load and go without cooling","Cooling is a higher priority than transport."],
   ["Cool her and let her go home","Severe hyperthermia must go to ED."],
   ["Water and rest in the shade","She needs rapid cooling."]], a:0, ex:HYPER_EX},
@@ -6967,7 +6973,7 @@ dispo:{q:"After treatment, Anna is improving and wants to stay home. What does t
   ["She must go to ED because she's vomiting","Vomiting alone isn't a red flag. Persistent vomiting after an anti-emetic is."],
   ["Leave without any advice","The CPG requires worsening advice, preferably in writing."],
   ["Give her an opiate for the pain","The CPG says not to give opiates for primary headache."]], a:0,
-  ex:"CPG EAS 13.6: with no red flags, the patient is usually suitable to remain in the community. Recommend she takes her prescribed triptan, and provide worsening advice: be seen if not improving within 12 hours, and call 111 for persistent vomiting, severe worsening, confusion, fever, seizure or inability to mobilise."},
+  ex:"CPG EAS 13.6: with no red flags and clear improvement, the patient is usually suitable to remain in the community. Consider ECP backup for additional treatment, including droperidol for severe primary headache. Lack of significant improvement is a red flag. Recommend she takes her prescribed triptan, and provide worsening advice: be seen if not improving within 12 hours, and call 111 for persistent vomiting, severe worsening, confusion, fever, seizure or inability to mobilise."},
 tip:"Ask 'Is this like your usual headaches?' and 'How fast did it come on?'"
 });
 
@@ -7066,7 +7072,7 @@ tip:"Learn the CPG headache red flags. Some apply even to a known migraine."
 /* ---------- Tension headache 1: classic ---------- */
 CASES.push({
 id:"ten-raj", group:"Headache", dx:"Tension headache",
-title:"38-year-old man at his desk", blurb:"A band-like headache at the end of a long day.",
+title:"38-year-old man at his desk", blurb:"A headache at the end of a long day.",
 complaints:["Headache"],
 patient:{name:"Raj Patel", pronoun:"he", age:38},
 mdt:"38-year-old male, headache. Conscious and breathing.",
@@ -7080,7 +7086,7 @@ ps:{resp:"He looks up and answers.", avpu:"A",
   env:"Office with plenty of room.",
   move:"walk", moveWhy:"He's well and stable. Assess here."},
 f1:{open:"\"I've had a headache all afternoon, like a tight band round my head. My colleague panicked and rang you.\"",
-  pain:{O:"This afternoon, gradually, after hours at the computer.", P:"Better when he stops and rubs his neck. Light and noise don't bother him.", Q:"\"Tight. Pressing. Like a band.\"", R:"Both sides of his head, across his forehead and into his neck.", Sn:"4 out of 10.", Sb:"3 out of 10.", Sw:"5 out of 10.", T:"Constant all afternoon.", Tk:"Two paracetamol at lunch, which helped a bit."},
+  pain:{O:"This afternoon, gradually, after hours at the computer.", P:"Better when he stops and rubs his neck. Light and noise don't bother him.", Q:"\"Tight. Pressing. Like a band.\"", R:"Both sides of his head, across his forehead and into his neck, like a band.", Sn:"4 out of 10.", Sb:"3 out of 10.", Sw:"5 out of 10.", T:"Constant all afternoon.", Tk:"Two paracetamol at lunch, which helped a bit."},
   pn:{gi:"No nausea or vomiting.", infection:"No.", trauma:"No.", previous:"\"I get these when I'm stressed. Never this long.\""},
   extra:[{n:"Onset", q:"Did it come on suddenly, or gradually?", a:"\"Gradually, over the afternoon.\"", key:true},{n:"Sleep and stress", q:"How have you been sleeping? Any stress?", a:"\"About four hours a night for two weeks. Big deadline.\"", key:true}],
   key:["gi","infection","trauma","previous"]},
@@ -7708,10 +7714,10 @@ dxFb:{"Migraine":"Migraine is usually throbbing, comes on over an hour or two an
   "Meningococcal septicaemia":"Always check: no petechiae or purpura, and he's not shocked. Keep re-checking his skin every 10–15 minutes.",
   "Viral respiratory illness / URTI":"No cough or cold symptoms now, and a fever with neck stiffness is a red flag.",
   "Subarachnoid haemorrhage":"It came on gradually, with a fever."},
-ro:[["Migraine","Constant; built up over a day; fever and neck stiffness"],["Meningococcal septicaemia","No petechiae or purpura; not shocked (re-check skin)"],["Viral illness","No respiratory symptoms; neck stiffness"],["Subarachnoid haemorrhage","Gradual; febrile"]],
-roDone:"Meningitis and meningococcal septicaemia are different conditions. Check the skin carefully, and keep checking.",
-model:"<p><b>Working diagnosis: meningitis (likely viral; bacterial can't be excluded).</b></p><ul><li><b>History:</b> gradually worsening constant headache over a day and a half, fever and sweats, neck stiffness, photophobia, vomiting.</li><li><b>Findings:</b> neck stiffness, photophobia, no rash or petechiae. Temp 38.7 °C, HR 108.</li><li><b>Red flags (CPG EAS 13.6):</b> neck stiffness; temperature over 38 °C without influenza symptoms.</li></ul><p><b>Less likely:</b> migraine, meningococcal septicaemia (no petechiae), viral illness, SAH.</p>",
-checks:["Named meningitis","Checked for neck stiffness and photophobia","Looked for petechiae all over","Separated meningitis from meningococcal septicaemia","Used the temperature red flag","Wore a mask"],
+ro:[["Migraine","Constant; built up over a day; fever and neck stiffness"],["Meningococcal septicaemia","No petechiae or purpura; perfusing well (CRT under 2 seconds, BP 124/74). A rash can be absent or blanching early, so this doesn't exclude it: re-check the skin and watch for cold hands and feet, leg pain or a falling BP"],["Viral illness","No respiratory symptoms; neck stiffness"],["Subarachnoid haemorrhage","Gradual; febrile"]],
+roDone:"Meningitis and meningococcal septicaemia are different presentations, but the same organism (Neisseria meningitidis) can cause either or both together. The petechial or purpuric rash is a late sign and may be absent or blanching early, so a clear skin check makes septicaemia less likely but doesn't rule it out. Check the skin carefully, and keep checking.",
+model:"<p><b>Working diagnosis: meningitis (likely viral; bacterial can't be excluded).</b></p><ul><li><b>History:</b> gradually worsening constant headache over a day and a half, fever and sweats, neck stiffness, photophobia, vomiting.</li><li><b>Findings:</b> neck stiffness, photophobia, no rash or petechiae. Temp 38.7 °C, HR 108.</li><li><b>Red flags (CPG EAS 13.6):</b> neck stiffness; temperature over 38 °C without influenza symptoms.</li></ul><p><b>Less likely:</b> migraine, meningococcal septicaemia (no petechiae or shock yet; not excluded), viral illness, SAH.</p>",
+checks:["Named meningitis","Checked for neck stiffness and photophobia","Looked for petechiae all over","Separated meningitis from meningococcal septicaemia, without using a clear skin check to rule septicaemia out","Used the temperature red flag","Wore a mask"],
 dispo:{q:"What's the most appropriate referral?", opts:[
   ["A clear recommendation for ED by ambulance: neck stiffness and fever are red flags, and you'll re-check his skin on the way",""],
   ["GP tomorrow","He has red flags."],
@@ -7755,9 +7761,9 @@ ex:{keySys:["Neurological","Integumentary / endocrine"],
 dxFb:{"Migraine":"That's her label and her history. But the CPG describes the differences: migraine usually throbs, comes on over an hour or two and lasts a few hours. Hers is constant, built up slowly, has lasted 16 hours, and she has a fever and neck stiffness.",
   "Meningococcal septicaemia":"No petechiae or purpura and not shocked. Keep checking.",
   "Viral respiratory illness / URTI":"No respiratory symptoms."},
-ro:[["Migraine","Constant, slow onset, prolonged; fever; neck stiffness"],["Meningococcal septicaemia","No petechiae or purpura (re-check)"],["Viral illness","No respiratory symptoms; neck stiffness"],["Subarachnoid haemorrhage","Gradual onset; febrile"]],
+ro:[["Migraine","Constant, slow onset, prolonged; fever; neck stiffness"],["Meningococcal septicaemia","No petechiae or purpura, hypotension or impaired peripheral perfusion. However, fever, tachycardia and a possible meningitis contact keep it live: early meningococcal septicaemia cannot be excluded. Re-check the skin every 10–15 minutes."],["Viral illness","No respiratory symptoms; neck stiffness"],["Subarachnoid haemorrhage","Gradual onset; febrile"]],
 roDone:"The CPG lists how meningitis and migraine differ: speed of onset, quality and duration.",
-model:"<p><b>Working diagnosis: meningitis.</b></p><ul><li><b>History:</b> known migraine, but this headache is constant (not throbbing), built up slowly, has lasted 16 hours and hasn't responded to her triptan; fever and shivers; vomiting; possible contact with meningitis.</li><li><b>Findings:</b> neck stiffness, photophobia, no petechiae. Temp 38.9 °C, HR 112.</li><li><b>Red flags (CPG EAS 13.6):</b> neck stiffness; temperature over 38 °C; lack of improvement.</li></ul><p><b>Less likely:</b> migraine, meningococcal septicaemia, viral illness, SAH.</p>",
+model:"<p><b>Working diagnosis: meningitis.</b></p><ul><li><b>History:</b> known migraine, but this headache is constant (not throbbing), built up slowly, has lasted 16 hours and hasn't responded to her triptan; fever and shivers; vomiting; possible contact with meningitis.</li><li><b>Findings:</b> neck stiffness, photophobia, no petechiae. Temp 38.9 °C, HR 112.</li><li><b>Red flags (CPG EAS 13.6):</b> neck stiffness; temperature over 38 °C; lack of improvement.</li></ul><p><b>Less likely:</b> migraine, meningococcal septicaemia (no petechiae or shock yet; not excluded given the contact), viral illness, SAH.</p>",
 checks:["Named meningitis","Didn't accept the migraine label without testing it","Used the CPG differences between migraine and meningitis","Took her temperature and checked neck stiffness","Checked the skin for petechiae","Asked about contacts"],
 dispo:{q:"Ruby asks for an anti-sickness injection and to stay home.", opts:[
   ["Explain it doesn't look like her migraines, and give a clear recommendation for ED by ambulance",""],
@@ -7804,9 +7810,9 @@ dxFb:{"Sepsis":"Yes, he meets the sepsis criteria. The source is his meninges, l
   "Ischaemic stroke":"No focal signs on FAST.",
   "Urinary tract infection (UTI)":"Confusion in older people is often blamed on a UTI, but he has a headache, neck stiffness and an ear infection.",
   "Encephalitis":"Possible with fever and confusion, and ED will consider it. Neck stiffness and an ear source point to meningitis."},
-ro:[["Stroke","No focal signs on FAST"],["UTI","Headache, neck stiffness and ear source"],["Meningococcal septicaemia","No petechiae or purpura"],["Hypoglycaemia","BGL 11.8"]],
+ro:[["Stroke","No focal signs on FAST"],["UTI","Headache, neck stiffness and ear source"],["Meningococcal septicaemia","A clear ear and mastoid source points to a different organism; no petechiae or purpura. But he is septic (BP 100/58 against a usual 145, HR 116), so a missing rash doesn't exclude it"],["Hypoglycaemia","BGL 11.8"]],
 roDone:"An untreated ear infection can spread to the mastoid and meninges. Red, swollen and tender behind the ear suggests mastoiditis.",
-model:"<p><b>Working diagnosis: bacterial meningitis (likely from ear infection or mastoiditis), with sepsis.</b></p><ul><li><b>History:</b> headache yesterday, now confusion and vomiting; untreated left ear infection with discharge; stopped antibiotics.</li><li><b>Findings:</b> GCS 13 (E3 V4 M6), neck stiffness, tender swelling behind the left ear, no petechiae. Temp 39.4 °C, HR 116, BP 100/58 (usual 145), RR 22.</li><li><b>Sepsis (CPG EAS 6.2):</b> objective new altered mental status (a feature indicating antibiotics); BP more than 40 below his usual.</li></ul><p><b>Less likely:</b> stroke, UTI, meningococcal septicaemia, hypoglycaemia.</p>",
+model:"<p><b>Working diagnosis: bacterial meningitis (likely from ear infection or mastoiditis), with sepsis.</b></p><ul><li><b>History:</b> headache yesterday, now confusion and vomiting; untreated left ear infection with discharge; stopped antibiotics.</li><li><b>Findings:</b> GCS 13 (E3 V4 M6), neck stiffness, tender swelling behind the left ear, no petechiae. Temp 39.4 °C, HR 116, BP 100/58 (usual 145), RR 22.</li><li><b>Sepsis (CPG EAS 6.2):</b> objective new altered mental status (a feature indicating antibiotics); BP more than 40 below his usual.</li></ul><p><b>Less likely:</b> stroke, UTI, meningococcal septicaemia (clear ear source; not excluded while septic), hypoglycaemia.</p>",
 checks:["Named meningitis","Recognised sepsis","Found the ear source and possible mastoiditis","Checked for petechiae","Compared his BP with his usual","Moved early"],
 dispo:{q:"What's the right referral decision?", opts:[
   ["A clear recommendation for ED by ambulance, moving early: he has clinical features indicating antibiotics",""],
@@ -7844,14 +7850,14 @@ f3:{living:"Lives with a flatmate.", smoke:"No.", alcohol:"Weekends.", activity:
 f4:{ideas:"\"The bug from work.\"", concerns:"\"I can't keep anything down.\"", expectations:"\"Something to stop the vomiting.\""},
 v:{hr:102, hrq:"regular", rr:16, sbp:112, dbp:70, spo2:99, temp:37.8, bgl:5.2, pain:4},
 vEx:"Mild tachycardia and fever. Mild dehydration.",
-ex:{keySys:["Gastrointestinal / genitourinary","Integumentary / endocrine"], f:{"Gastrointestinal / genitourinary|Abdomen: inspection and palpation":"Soft, mildly tender all over, no localised tenderness.","Gastrointestinal / genitourinary|Abdomen: bowel sounds":"Active.","Integumentary / endocrine|Skin: colour, temperature and moisture":"Dry lips, pale."}, key:GE_KEY},
+ex:{keySys:["Gastrointestinal / genitourinary","Integumentary / endocrine"], f:{"Gastrointestinal / genitourinary|Abdomen: inspection and palpation":"Soft, mildly tender all over, no localised tenderness.","Gastrointestinal / genitourinary|Abdomen: bowel sounds":"Active.","Integumentary / endocrine|Skin: colour, temperature and moisture":"Dry lips and tongue, mildly reduced skin turgor, pale skin."}, key:GE_KEY},
 dxFb:GE_FB,
 ro:[["Appendicitis","Diarrhoea first, generalised tenderness"],["Ectopic","Period last week"],["DKA","BGL normal"],["Food poisoning","Possible; office outbreak more likely viral"]],
 roDone:"Pain that comes before vomiting suggests a surgical cause; here the vomiting and diarrhoea came first.",
 model:"<p><b>Working diagnosis: viral gastroenteritis with mild dehydration.</b></p><ul><li><b>History:</b> office outbreak; vomiting and watery diarrhoea since midnight; crampy pain.</li><li><b>Findings:</b> HR 102, temp 37.8, soft abdomen, dry.</li></ul>",
 checks:["Asked about contacts","Assessed hydration","Ruled out surgical causes","Used infection control"],
 dispo:{q:"After an antiemetic, Chloe is keeping small sips down and her HR is 90. What's appropriate?", opts:[
-  ["Stay home with oral fluids, hygiene advice and worsening advice (blood in stool, can't keep fluids down, severe pain, dizziness)",""],
+  ["Following reassessment and confirmation of safe non-transport criteria, remain at home with oral fluids, hygiene advice and worsening advice. Consider referral to primary care for oral ondansetron if vomiting persists. (blood in stool, can't keep fluids down, severe pain, dizziness)",""],
   ["ED by ambulance","She's improving."],
   ["Back to work tomorrow","Infectious; stay home until 48 hours after symptoms stop."],
   ["No advice","She needs hydration and worsening advice."]], a:0, ex:"CPG EAS 12.5 Nausea and/or Vomiting; CPG EAS 12.13 Hypovolaemia from Fluid Loss."},
@@ -7911,16 +7917,16 @@ f3:{living:"Lives with his partner.", smoke:"No.", alcohol:"Weekends.", activity
 f4:{ideas:"\"Food poisoning.\"", concerns:"\"There's blood.\"", expectations:"\"Is it serious?\""},
 v:{hr:104, hrq:"regular", rr:16, sbp:124, dbp:76, spo2:99, temp:38.5, bgl:5.6, pain:6},
 vEx:"Fever and tachycardia. BP holding.",
-ex:{keySys:["Gastrointestinal / genitourinary"], f:{"Gastrointestinal / genitourinary|Abdomen: inspection and palpation":"Soft, mildly tender all over, a little more on the right. No guarding, no rebound.","Gastrointestinal / genitourinary|Abdomen: bowel sounds":"Very active."}, key:GE_KEY},
+ex:{keySys:["Gastrointestinal / genitourinary"], f:{"Gastrointestinal / genitourinary|Abdomen: inspection and palpation":"Soft abdomen with generalised cramping but no tenderness on palpation, guarding or rebound.","Gastrointestinal / genitourinary|Abdomen: bowel sounds":"Very active."}, key:GE_KEY},
 dxFb:Object.assign({"Ulcerative colitis flare":"No history of colitis; an outbreak after undercooked chicken.","Lower GI bleed":"Streaks of blood with infective diarrhoea, not a large bleed."},GE_FB),
 ro:[["Appendicitis","Diarrhoea dominant, no localised guarding; contacts unwell"],["Colitis flare","No history, clear food source"],["Lower GI bleed","Streaks only"],["Sepsis","BP holding, alert"]],
 roDone:"Blood in the stool is a worsening sign: think bacterial gastroenteritis and recommend medical review.",
 model:"<p><b>Working diagnosis: bacterial gastroenteritis (likely Campylobacter from chicken).</b></p><ul><li><b>History:</b> BBQ chicken, two friends sick; cramps, frequent diarrhoea with blood streaks, fever.</li><li><b>Findings:</b> temp 38.5, HR 104, soft abdomen, active bowel sounds.</li></ul>",
 checks:["Asked about food and contacts","Asked about blood","Ruled out surgical causes","Assessed hydration"],
 dispo:{q:"What's appropriate for Nikau?", opts:[
-  ["See a GP today (bloody diarrhoea with fever needs stool testing), keep up fluids, with worsening advice",""],
+  ["Recommend transport to ED by ambulance due to bloody diarrhoea, fever and abnormal vital signs",""],
   ["No follow-up needed","Blood and fever need review."],
-  ["ED by ambulance","He's well hydrated and stable."],
+  ["See a GP if it isn't better in a few days","Bloody diarrhoea with fever and abnormal vital signs needs ED today."],
   ["Antidiarrhoeals and back to work","Infectious, and blood needs review."]], a:0, ex:"CPG EAS 12.5; CPG EAS 12.13."},
 tip:"The misleading case: 'just food poisoning', but blood and fever need a doctor."
 });
@@ -7951,7 +7957,7 @@ roDone:"Count the stools and check the heart rate: they show how severe the flar
 model:"<p><b>Working diagnosis: severe ulcerative colitis flare.</b></p><ul><li><b>History:</b> known UC on azathioprine; 10 bloody stools a day; worst ever.</li><li><b>Findings:</b> HR 112, temp 38.0, pale, left lower tenderness, no distension.</li></ul>",
 checks:["Counted the stools","Asked how it compares","Noted immunosuppression","Checked for distension"],
 dispo:{q:"Where does Olivia go?", opts:[
-  ["ED: a severe flare (over six bloody stools, fever, tachycardia) on an immunosuppressant",""],
+  ["ED by ambulance due to bloody diarrhoea, fever, tachycardia and immunosuppression, consistent with a severe flare",""],
   ["GP next week","Severe flare."],
   ["Stay home","Too unwell."],
   ["Pharmacy","Needs hospital."]], a:0, ex:"CPG EAS 12.15; immunocompromise is a red flag in CPG EAS 13.2."},
@@ -8021,7 +8027,7 @@ dispo:{q:"After an antiemetic, Ali is improving and can walk unaided. What's app
   ["Stroke pathway","No red flags."],
   ["ED","No red flags and improving."],
   ["No advice","Needs worsening advice."]], a:0, ex:VERT_EX},
-tip:"The finger-nose test and walking separate ear from brain."
+tip:"Coordination, gait and nystagmus help distinguish peripheral from central vertigo but cannot definitively exclude posterior circulation stroke."
 });
 
 /* ---------- Vertigo 3: atypical, older with vascular risk but peripheral ---------- */
@@ -8050,7 +8056,7 @@ roDone:"Hearing loss can come with peripheral vertigo, but sudden hearing loss i
 model:"<p><b>Working diagnosis: peripheral vertigo (likely labyrinthitis or Ménière-type), in a man with vascular risk factors.</b></p><ul><li><b>History:</b> ear fullness, gradual muffled hearing and tinnitus, then spinning; no neurological symptoms.</li><li><b>Findings:</b> nystagmus settles, normal finger-nose, BEFAST normal, walks unaided.</li></ul>",
 checks:["Did the full examination","Asked whether hearing loss was sudden","Weighed his vascular risk"],
 dispo:{q:"George's examination is peripheral, but he has vascular risk factors and hearing change. What's appropriate?", opts:[
-  ["A low threshold for ED or same-day GP review: the hearing change and his risk profile warrant medical assessment today",""],
+  ["Recommend assessment by a doctor within two hours, usually in ED: the hearing change and his risk profile warrant medical assessment today",""],
   ["Stroke pathway to a stroke hospital","No stroke signs on examination."],
   ["Reassure and leave with no follow-up","Hearing change needs medical review."],
   ["Wait a week","Too slow."]], a:0, ex:VERT_EX},
@@ -8080,7 +8086,7 @@ ex:{keySys:["Respiratory","Cardiovascular"], f:{"Respiratory|Auscultation":"Clea
 dxFb:PAN_FB,
 ro:[["PE","No risk factors, calves normal, clear trigger (SpO₂ alone can't exclude PE)"],["Asthma","No wheeze"],["DKA","BGL 5.6"],["Arrhythmia","Sinus tachycardia"]],
 roDone:"SpO₂ alone can't separate panic from PE: use the onset, the trigger, risk factors and the legs.",
-model:"<p><b>Working diagnosis: panic attack with hyperventilation.</b></p><ul><li><b>History:</b> exam stress, previous episodes; fast breathing, tingling, cramping hands.</li><li><b>Findings:</b> SpO₂ 100%, clear chest, sinus tachycardia, normal BGL, no PE risk.</li></ul>",
+model:"<p><b>Working diagnosis: panic attack with hyperventilation.</b></p><ul><li><b>History:</b> exam stress, previous episodes; fast breathing, tingling, cramping hands.</li><li><b>Findings:</b> SpO₂ 100%, clear chest, sinus tachycardia, normal BGL, no identified PE risk factors, and carpopedal spasms consistent with respiratory alkalosis secondary to hyperventilation.</li></ul>",
 checks:["Checked SpO₂","Listened to the chest","Did a 12-lead","Asked about clot risk","Checked BGL"],
 dispo:{q:"Lucy settles over 20 minutes with calm coaching. What's appropriate?", opts:[
   ["Stay in the community, with follow-up through student health or her GP for anxiety support",""],
@@ -8136,7 +8142,7 @@ ps:{resp:"Talks in full sentences between sobs.", avpu:"A", air:"Patent.", breat
 f1:{open:"\"I just got some horrible news and now I can't breathe and my fingers are tingling.\"",
   sx:[{label:"breathlessness", S:"Fast breathing.", O:"20 minutes, right after the news.", C:"Tingling fingers and lips, crying.", A:"Slowing with coaching.", T:"Easing.", E:"Upsetting news."}],
   pn:{sob:"Yes.", tingling:"Yes.", gi:"\"No vomiting.\"", dka:"\"I've had my insulin and I feel fine apart from this.\"", previous:"No."},
-  extra:[{n:"Alcohol / drugs", q:"Anything to drink or take tonight?", a:"\"Just Coke.\"", key:true}], key:["sob","tingling","dka"]},
+  extra:[{n:"Alcohol / drugs", q:"Anything to drink or take tonight?", a:"\"Just Coke zero.\"", key:true}], key:["sob","tingling","dka"]},
 f2:{pmh:"Type 1 diabetes.", meds:"Insulin pump.", compliance:"Good.", allergies:"None.", surgery:"No.", key:["pmh","meds"]},
 f3:{living:"Lives with her parents.", smoke:"No.", alcohol:"No.", activity:"Netball.", family:"Nothing relevant."},
 f4:{ideas:"\"Panic.\"", concerns:"\"I'm freaking out.\"", expectations:"\"Call my mum.\""},
@@ -8144,7 +8150,7 @@ v:{hr:116, hrq:"regular", rr:28, sbp:118, dbp:72, spo2:100, temp:36.8, bgl:7.8, 
 vEx:"BGL 7.8, ketones 0.2: not DKA. SpO₂ 100%.",
 ex:{keySys:["Respiratory","Cardiovascular"], f:{"Respiratory|Auscultation":"Clear."}, key:PAN_KEY},
 dxFb:Object.assign({"Diabetic ketoacidosis (DKA)":"You were right to check: BGL 7.8 and ketones 0.2 rule out DKA.","Hypoglycaemia":"BGL 7.8."},PAN_FB),
-ro:[["DKA","BGL 7.8, ketones 0.2"],["Hypoglycaemia","BGL 7.8"],["Asthma","Chest clear"],["Intoxication","Only Coke"]],
+ro:[["DKA","BGL 7.8, ketones 0.2"],["Hypoglycaemia","BGL 7.8"],["Asthma","Chest clear"],["Intoxication","Denies alcohol or recreational drug use."]],
 roDone:"In a person with diabetes who is breathing fast, check the BGL and ketones before calling it panic.",
 model:"<p><b>Working diagnosis: panic attack (DKA and hypoglycaemia ruled out).</b></p><ul><li><b>History:</b> upsetting news, sudden fast breathing, tingling; type 1 diabetes, pump working.</li><li><b>Findings:</b> SpO₂ 100%, BGL 7.8, ketones 0.2, clear chest.</li></ul>",
 checks:["Checked BGL and ketones","Checked SpO₂","Moved to a quiet space","Contacted her mum"],
@@ -8182,7 +8188,7 @@ roDone:"Check the BP in every pregnant woman.",
 model:"<p><b>Working diagnosis: suspected severe pre-eclampsia. Time-critical.</b></p><ul><li><b>History:</b> 35 weeks, first pregnancy, family history; headache, flashing lights, RUQ pain, sudden swelling.</li><li><b>Findings:</b> BP 168/112, RUQ tenderness.</li></ul>",
 checks:["Used the maternity EWS","Asked about visual symptoms and RUQ pain","Asked about the baby","Kept stimulation low"],
 dispo:{q:"Where does Aria go?", opts:[
-  ["Time-critical transport to a hospital with obstetric services, contacting her LMC, with clinical advice for BP over 160/110",""],
+  ["Time-critical transport to a hospital with obstetric services, contacting her LMC, with clinical advice for systolic BP greater than 160 mmHg, diastolic BP greater than 110 mmHg, or agitation",""],
   ["Midwife visit tomorrow","Severe range BP with symptoms."],
   ["Paracetamol and rest","High risk of eclampsia."],
   ["GP","Needs obstetric care now."]], a:0, ex:"CPG EAS 8.4: seek clinical advice for systolic over 160, diastolic over 110 or agitation. Contact the LMC if pre-eclampsia is suspected."},
@@ -8215,7 +8221,7 @@ roDone:"Pre-eclampsia can occur up to 6 weeks after birth.",
 model:"<p><b>Working diagnosis: suspected postpartum pre-eclampsia. Time-critical.</b></p><ul><li><b>History:</b> 8 days after birth, raised BP late in pregnancy; severe headache, blurred vision, nausea.</li><li><b>Findings:</b> BP 164/108, no focal signs.</li></ul>",
 checks:["Asked about BP in pregnancy","Measured BP","Asked about vision","Recognised the 6-week window"],
 dispo:{q:"Where does Grace go?", opts:[
-  ["Time-critical transport to a hospital with obstetric services, with clinical advice for BP over 160/110",""],
+  ["Time-critical transport to a hospital with obstetric services, with clinical advice for systolic BP greater than 160 mmHg, diastolic BP greater than 110 mmHg, or agitation",""],
   ["Stronger painkillers at home","Postpartum pre-eclampsia risks eclampsia."],
   ["GP tomorrow","Too slow."],
   ["Sleep it off","Time-critical."]], a:0, ex:"CPG EAS 8.4: pre-eclampsia can occur up to 6 weeks after birth. Suspected pre-eclampsia is a headache red flag (CPG EAS 13.6)."},
@@ -8251,7 +8257,7 @@ dispo:{q:"Where does Michael go?", opts:[
   ["Time-critical transport to the nearest hospital able to manage a difficult airway, upright, with early notification and backup",""],
   ["Look in his throat first to confirm","This can trigger complete obstruction."],
   ["GP for antibiotics","Airway emergency."],
-  ["Lie him down to rest","Let him stay upright."]], a:0, ex:"CPG EAS 6.8 Sore Throat; CPG EAS 2.6 Stridor."},
+  ["Lie him down to rest","Let him stay upright."]], a:0, ex:"Administer nebulised adrenaline if moderate or severe respiratory distress is present, without delaying transport. CPG EAS 6.8 Sore Throat; CPG EAS 2.6 Stridor."},
 tip:"Drooling, distress, muffled voice: think epiglottitis."
 });
 
@@ -8282,7 +8288,7 @@ roDone:"Think about safety and independence at home.",
 model:"<p><b>Working diagnosis: osteoarthritis of both knees, causing loss of mobility.</b></p><ul><li><b>History:</b> years of knee OA, worse this week; morning stiffness, pain with use; lives alone.</li><li><b>Findings:</b> bony, creaky knees, not hot; normal vital signs.</li></ul>",
 checks:["Ruled out a hot joint and fracture","Checked calves","Assessed safety at home"],
 dispo:{q:"Beverley is helped up and can walk slowly with her stick, but is struggling to cope alone. What's appropriate?", opts:[
-  ["Stay home if safe, with a referral to her GP (and community support services) for pain management and support, plus worsening advice",""],
+  ["Non-transport is appropriate only if safe mobilisation and adequate support with her immediate care needs have been established, with a referral to her GP (and community support services) for pain management and support, plus worsening advice",""],
   ["ED by ambulance","No acute injury or red flags."],
   ["Leave with no follow-up","She's struggling to cope."],
   ["Tell her to wait for the surgery","She needs support now."]], a:0, ex:"CPG EAS 1.19; CPG EAS 13.3 Falls (preventing falls in older people)."},
@@ -8355,7 +8361,7 @@ ex:{keySys:["Gastrointestinal / genitourinary","Cardiovascular"], f:{"Gastrointe
 dxFb:{"Syncope (vasovagal / postural)":"His wife's idea. But he's still profoundly shocked lying down, with tearing pain and a known 6 cm aneurysm.","Internal haemorrhage":"Yes, and you can name the source: a ruptured AAA.","Hypovolaemic shock":"Yes, he's shocked. Name the cause: a ruptured AAA.","Bowel obstruction":"Straining and vomiting, but the shock and pulsatile mass point to the aorta."},
 dxAccept:{"Internal haemorrhage":"Yes; the source is a ruptured AAA.","Hypovolaemic shock":"Yes; caused by a ruptured AAA."},
 ro:[["Vasovagal faint","Still shocked lying flat"],["ACS","Pain through to the back with a pulsatile mass"],["Bowel obstruction","Shock and a pulsatile mass"],["Mesenteric ischaemia","Known AAA, mass, shock"]],
-roDone:"A faint recovers lying flat. Shock that persists lying down is never a faint.",
+roDone:"Persistent signs of shock following a collapse suggest an underlying serious cause rather than uncomplicated vasovagal syncope.",
 model:"<p><b>Working diagnosis: ruptured abdominal aortic aneurysm. Time-critical.</b></p><ul><li><b>History:</b> known 6 cm AAA, declined repair; sudden ripping abdominal pain through to the back while straining, then collapse.</li><li><b>Findings:</b> HR 128, BP 74/44, CRT 5 s, mottled cold legs, tender pulsatile mass.</li></ul>",
 checks:["Asked about a known aneurysm","Recognised shock lying flat","Felt the abdomen gently","Moved early with notification"],
 dispo:{q:"Where does Hemi go?", opts:[
@@ -8396,7 +8402,7 @@ dispo:{q:"Epigastric tenderness is a CPG 13.2 red flag. What do you recommend?",
   ["A doctor within two hours: primary care only if you arrange it directly with an accepting clinician and he has safe transport, otherwise ED. Stop the ibuprofen, and call 111 for black stools, vomiting blood or sudden severe pain",""],
   ["Keep taking ibuprofen and see the GP next week","The NSAID is the likely cause, and the red flag needs a doctor within two hours."],
   ["Time-critical to ED with lights","He's stable: a red flag isn't the same as time-critical."],
-  ["Antacids and no follow-up","He needs medical review."]], a:0, ex:AB_EX},
+  ["Antacids and no follow-up","He needs medical review."]], a:0, ex:AB_EX+" Consider gastrointestinal bleeding or perforation as potential complications of peptic ulcer disease."},
 tip:"Pain eased by food then back at night points to a duodenal ulcer."
 });
 
@@ -8595,7 +8601,7 @@ roDone:"A recent joint injection is a major risk factor.",
 model:"<p><b>Working diagnosis: septic arthritis (after a steroid injection), with gout as a differential.</b></p><ul><li><b>History:</b> steroid injection last week, gout always in the toe before, not responding to colchicine; feeling hot and cold.</li><li><b>Findings:</b> hot, red, swollen knee, very painful movement, temp 37.6.</li></ul>",
 checks:["Asked about recent injections","Compared with his usual gout","Didn't accept 'just gout'"],
 dispo:{q:"What's appropriate for Jim?", opts:[
-  ["Hospital assessment today (usually ED) for possible septic arthritis",""],
+  ["Recommend ED assessment by ambulance for suspected septic arthritis, particularly following the recent joint injection",""],
   ["More colchicine and GP review next week","A hot joint after an injection needs hospital assessment."],
   ["Ice and rest","Infection can destroy the joint."],
   ["Time-critical with lights","He's stable; it's urgent but not time-critical."]], a:0, ex:"CPG EAS 6.4: a hot or painful joint indicates possible septic arthritis and requires assessment in hospital."},
@@ -8793,7 +8799,7 @@ roDone:"CPG EAS 2.7 asks you to look for features that suggest another cause: da
 model:"<p><b>Working diagnosis: croup, mild.</b></p><ul><li><b>History:</b> two days of a cold, then a barking cough and hoarse voice waking her at night. No choking episode. Swallowing normally.</li><li><b>Findings:</b> stridor only when upset, no recession at rest, alert and interacting, SpO₂ 97%, temperature 38.1 °C.</li><li><b>Severity (CPG 2.7 table):</b> occasional bark, stridor only when upset, no retractions, no agitation or cyanosis: mild.</li></ul><p><b>Less likely:</b> epiglottitis, inhaled foreign body, anaphylaxis.</p>",
 checks:["Kept her calm on her dad's lap","Didn't look in her throat","Graded severity with the croup table","Asked about choking and drooling","Used paediatric ranges and the right EWS chart","Went through the CPG red flags"],
 dispo:{q:"Mia has mild croup with no red flags. What does CPG EAS 2.7 allow?", opts:[
-  ["Treatment without transport can be appropriate, with clear worsening advice, and she must be seen by a healthcare professional within 24 hours for a further course of oral steroids",""],
+  ["Following treatment with oral prednisolone, treatment without transport can be appropriate if the non-transport criteria are met, with clear worsening advice, and she must be seen by a healthcare professional within 24 hours for a further course of oral steroids",""],
   ["She must go to ED because she has stridor","Mild croup with no red flags can be managed without transport."],
   ["Leave with no follow-up: croup always settles","The CPG asks for review within 24 hours, and dad needs worsening advice."],
   ["Drive her in dad's arms in the ambulance to keep her calm","If she travels, it's in an approved restraint."]], a:0, ex:CROUP_EX},
@@ -8825,7 +8831,7 @@ ex:{keySys:["Respiratory"], f:{"Respiratory|Inspection of the chest":"Fast breat
 dxFb:{"Epiglottitis":"The barking cough, a cold first and no drooling fit croup. Epiglottitis has a muffled voice and drooling, without the bark.","Foreign body airway obstruction":"No choking episode, and the illness came on over a day with a cold.","Asthma exacerbation":"Asthma is a wheeze on breathing out. This is stridor, on breathing in.","Bronchiolitis":"Bronchiolitis affects the small airways: crackles and wheeze, not stridor and a bark."},
 ro:[["Epiglottitis","Barking cough; no drooling; cold first"],["Inhaled foreign body","No choking episode; gradual onset with a cold"],["Bronchiolitis","Stridor rather than wheeze and crackles"],["Anaphylaxis","No trigger, rash or swelling"]],
 roDone:"Agitation and pallor in a child with stridor at rest are signs of hypoxia. A child who becomes quiet and drowsy is tiring, not improving.",
-model:"<p><b>Working diagnosis: croup, severe. Time-critical.</b></p><ul><li><b>History:</b> a day of cold symptoms, barking cough from bedtime, stridor constant for an hour, not drinking.</li><li><b>Findings:</b> stridor at rest, marked recession, agitation, pallor, SpO₂ 93% on air, HR 165, RR 48. Paediatric EWS 9: red zone.</li><li><b>CPG 2.7 red flags:</b> two or more severe features (marked retractions, marked agitation) and SpO₂ under 94%.</li></ul><p><b>Less likely:</b> epiglottitis, inhaled foreign body, bronchiolitis.</p>",
+model:"<p><b>Working diagnosis: croup, severe. Time-critical.</b></p><ul><li><b>History:</b> a day of cold symptoms, barking cough from bedtime, stridor constant for an hour, not drinking.</li><li><b>Findings:</b> stridor at rest, marked recession, agitation, pallor, SpO₂ 93% on air, HR 165, RR 48. Paediatric EWS 16: blue zone.</li><li><b>CPG 2.7 red flags:</b> two or more severe features (marked retractions, marked agitation) and SpO₂ under 94%.</li></ul><p><b>Less likely:</b> epiglottitis, inhaled foreign body, bronchiolitis.</p>",
 checks:["Recognised stridor at rest and marked recession","Kept him upright and calm with mum","Didn't examine his throat","Used the paediatric EWS","Requested backup early","Recognised SpO₂ under 94% as a red flag"],
 dispo:{q:"What's your plan for Tama?", opts:[
   ["Time-critical: request ICP or CCP backup, move him calm and upright in an approved restraint, and go to ED",""],
@@ -8896,7 +8902,7 @@ dxFb:{"Pneumonia / lower respiratory tract infection":"She'd usually be more unw
 dxAccept:{"Viral respiratory illness / URTI":"It is viral. With fast breathing, recession, crackles and wheeze in a baby, call it bronchiolitis."},
 ro:[["Pneumonia","Crackles throughout, not in one area; temperature 37.9"],["Asthma","Too young"],["Croup","No bark or stridor"],["Heart failure","No murmur; well-perfused; viral illness with contacts"]],
 roDone:"Feeding and wet nappies are the best guide to how a baby with bronchiolitis is coping.",
-model:"<p><b>Working diagnosis: bronchiolitis, moderate.</b></p><ul><li><b>History:</b> three days of a cold, now fast breathing and feeding about half her usual amount, with fewer wet nappies. Born at 35 weeks.</li><li><b>Findings:</b> RR 62, HR 165, SpO₂ 92% on air, moderate recession, crackles and wheeze throughout. Paediatric EWS 6: orange zone.</li><li><b>CPG 2.9 red flags:</b> moderate features (RR 60–69, SpO₂ 90–92%, HR 160–169, reduced feeding).</li></ul><p><b>Less likely:</b> pneumonia, croup, asthma.</p>",
+model:"<p><b>Working diagnosis: bronchiolitis, moderate.</b></p><ul><li><b>History:</b> three days of a cold, now fast breathing and feeding about half her usual amount, with fewer wet nappies. Born at 35 weeks.</li><li><b>Findings:</b> RR 62, HR 165, SpO₂ 92% on air, moderate recession, crackles and wheeze throughout. Paediatric EWS 7: red zone.</li><li><b>CPG 2.9 red flags:</b> moderate features (RR 60–69, SpO₂ 90–92%, HR 160–169, reduced feeding).</li></ul><p><b>Less likely:</b> pneumonia, croup, asthma.</p>",
 checks:["Asked about feeding and wet nappies","Asked about apnoea","Asked about prematurity","Used the 0–11 month EWS chart","Graded severity with the CPG 2.9 table"],
 dispo:{q:"Where does Aria go?", opts:[
   ["ED, usually by ambulance: moderate features are a CPG EAS 2.9 red flag",""],
@@ -8932,7 +8938,7 @@ dxFb:{"Pneumonia / lower respiratory tract infection":"Possible as well, and the
 dxAccept:{"Pneumonia / lower respiratory tract infection":"A reasonable alternative in a very sick baby. The viral prodrome, widespread crackles and wheeze, and apnoea fit bronchiolitis best."},
 ro:[["Pneumonia","Widespread crackles and wheeze, not focal; viral prodrome"],["Sepsis","Respiratory picture with viral contacts (still keep it in mind)"],["Heart disease","No known heart condition; viral prodrome"],["Non-accidental injury","No bruising, normal fontanelle, clear story"]],
 roDone:"In very young babies, apnoea can be the first or only sign of bronchiolitis.",
-model:"<p><b>Working diagnosis: bronchiolitis, severe. Time-critical.</b></p><ul><li><b>History:</b> two days of a cold, barely feeding, an apnoea with cyanosis during a feed and possibly one overnight. Born at 36 weeks.</li><li><b>Findings:</b> lethargic (GCS 11 on the infant scale), RR 72, HR 178, SpO₂ 88% on air, grunting, marked recession. Paediatric EWS 10: 10+.</li><li><b>CPG 2.9 red flags:</b> severe features, apnoea, lethargy, under 12 weeks, dehydration.</li></ul>",
+model:"<p><b>Working diagnosis: bronchiolitis, severe. Time-critical.</b></p><ul><li><b>History:</b> two days of a cold, barely feeding, an apnoea with cyanosis during a feed and possibly one overnight. Born at 36 weeks.</li><li><b>Findings:</b> lethargic (GCS 11 on the infant scale), RR 72, HR 178, SpO₂ 88% on air, grunting, marked recession. Paediatric EWS 17: blue zone.</li><li><b>CPG 2.9 red flags:</b> severe features, apnoea, lethargy, under 12 weeks, dehydration.</li></ul>",
 checks:["Recognised all three parts of the PAT as abnormal","Asked about apnoea","Used the infant GCS","Used the 0–11 month EWS chart","Requested backup early"],
 dispo:{q:"What's your plan for Nikau?", opts:[
   ["Time-critical to ED: request CCP backup, as he's likely to need ventilatory support, without delaying transport",""],
@@ -9094,7 +9100,7 @@ complaints:["Seizure","Altered consciousness / confusion"],
 patient:{name:"Hana Kim", pronoun:"she", age:34},
 mdt:"34-year-old female, seizure ongoing. Known epilepsy.",
 scene:"A flat. Hana is on the lounge floor, arms and legs stiff and jerking rhythmically. Her flatmate is kneeling beside her with a cushion under her head. Her lips are dusky.",
-ps:{resp:"No response to voice or pain. Still jerking.", avpu:"U", avpuWhy:"No response to voice or pain: U.", air:"Gurgling. Saliva and some blood around her mouth. Jaw clenched.", breath:"Fast and shallow, irregular. Dusky lips.", circ:"Radial pulse fast and strong. Hot and sweaty. CRT under 2 seconds.",
+ps:{resp:"No response to voice or pain. Still jerking.", avpu:"U", avpuWhy:"No response to voice or pain: U.", air:"Gurgling. Saliva and some blood around her mouth. Jaw clenched. Roll patient on their side.", breath:"Fast and shallow, irregular. Dusky lips.", circ:"Radial pulse fast and strong. Hot and sweaty. CRT under 2 seconds.",
   sweep:{need:true, why:"Ongoing seizure: sweep for any bleeding as soon as it's safe. You'll check for injuries, especially to her head, in the rapid body survey."}, dis:"Eyes rolled up. Arms and legs stiffly extended with rhythmic jerking of all four limbs. Pupils dilated.", gcs:[1,1,2], gcsWhy:"No eye opening (E1), no sounds (V1), stiffly extended limbs (M2). GCS during a seizure mostly tells you it's still going; record it and recheck when it stops.", env:"Lounge. Move the coffee table away.", move:"carry", moveWhy:"She can't be moved while convulsing. Protect her, manage her airway by positioning, call for backup, and move once it's safe."},
 f1:{open:"Flatmate: \"She started fitting just before I rang. That's about 12 minutes now, and it hasn't stopped.\"",
   sx:[{label:"seizure", S:"Flatmate: \"Stiff, then jerking all over.\"", O:"Flatmate: \"About 12 minutes ago, while she was on the couch.\"", C:"Generalised, continuous.", A:"Flatmate: \"She's been really stressed and not sleeping.\"", T:"Continuous, not stopping.", E:"N/A."}],
@@ -9129,7 +9135,7 @@ patient:{name:"Manu Faleolo", pronoun:"he", age:2, preverbal:true},
 mdt:"2-year-old male, febrile convulsion. Breathing.",
 scene:"A bedroom. Manu is on his side on the floor, still jerking. His mum is crying; she says it started before she rang 111, about 15 minutes ago.",
 ps:{pat:{act:"No interaction at all. Jerking, eyes deviated.", breath:"Snoring, irregular breathing.", circ:"Dusky around the lips.", n:3, why:"All three parts are abnormal: severely ill."},
-  resp:"No response to voice or pain. Still jerking.", avpu:"U", avpuWhy:"No response to voice or pain: U.", air:"Snoring. Saliva pooling.", breath:"Fast and irregular. Dusky lips.", circ:"Brachial pulse very fast. Hot. CRT 2 seconds.",
+  resp:"No response to voice or pain. Still jerking.", avpu:"U", avpuWhy:"No response to voice or pain: U.", air:"Snoring. Saliva pooling. Turn on side and consider NPA.", breath:"Fast and irregular. Dusky lips.", circ:"Brachial pulse very fast. Hot. CRT 2 seconds.",
   sweep:{need:true, why:"Sweep for any bleeding. You'll check for injuries and a rash in the rapid body survey."}, dis:"Eyes deviated to the left. Arms and legs stiff, with rhythmic jerking. Pupils equal, dilated.", gcs:[1,1,2], gcsWhy:"Infant GCS: no eye opening (E1), no sounds (V1), rigid limbs (M2). He says only a few words, so the infant scale fits better.", env:"Bedroom.", move:"carry", moveWhy:"Protect him and his airway, get help coming, and move as soon as it's safe."},
 f1:{open:"Mum: \"He's had a fever since last night. He started fitting about 15 minutes ago, before I rang, and he hasn't stopped.\"",
   sx:[{label:"seizure", S:"Mum: \"Shaking all over.\"", O:"Mum: \"About 15 minutes ago.\"", C:"Generalised, continuous.", A:"Fever since last night, runny nose.", T:"Continuous.", E:"N/A."}],
@@ -9243,7 +9249,7 @@ tip:"Ask 'Is this the same as their usual seizures?' A change in pattern is a re
 
 /* ---------- Epilepsy 2: change in pattern ---------- */
 CASES.push({
-id:"epi-mel", group:"Seizure", dx:"Epilepsy",
+id:"epi-mel", group:"Seizure", dx:"Status epilepticus",
 title:"34-year-old woman with three seizures today", blurb:"Her seizures are usually monthly. Today she's had three.",
 complaints:["Seizure"],
 patient:{name:"Mel Tonga", pronoun:"she", age:34},
@@ -9268,13 +9274,13 @@ f4:{ideas:"Flatmate: \"Her tablets aren't staying down.\"", concerns:"Flatmate: 
 v:{hr:110, hrq:"regular", rr:18, sbp:118, dbp:72, spo2:96, temp:37.4, bgl:5.2, pain:null},
 vEx:"Tachycardic. Check BGL.",
 ex:{keySys:["Neurological","Musculoskeletal"], f:{}, key:SEIZ_KEY},
-dxFb:{"Status epilepticus":"Close: repeated seizures without full recovery between them is a warning sign. She's not seizing now, but she's at risk.",
+dxFb:{"Epilepsy":"She has epilepsy, but two or more seizures without full recovery between them is status epilepticus.",
   "Seizure (first or unexplained)":"She has known epilepsy.",
   "Hypoglycaemia":"BGL 5.2."},
-ro:[["First seizure","Known epilepsy"],["Hypoglycaemia","BGL 5.2"],["Meningitis","No neck stiffness; clear cause (missed medicines)"],["Status epilepticus","Not currently seizing (at risk)"]],
-roDone:"Vomiting stops epilepsy medicines being absorbed. That's a common cause of breakthrough seizures.",
-model:"<p><b>Working diagnosis: epilepsy with breakthrough seizures (cluster), from vomited medicines.</b></p><ul><li><b>History:</b> three generalised seizures in four hours without full recovery between; usually one a month; vomiting for two days and unable to keep her medicines down.</li><li><b>Findings:</b> postictal (GCS 13); no injuries. HR 110, BGL 5.2.</li><li><b>CPG EAS 5.8 red flags:</b> significant change in her usual pattern; not recovering to a safe postictal state.</li></ul><p><b>Less likely:</b> first seizure, hypoglycaemia, meningitis.</p>",
-checks:["Named epilepsy","Recognised the change in pattern as a red flag","Linked it to vomited medicines","Asked about recovery between seizures","Checked BGL","Knew her rescue medicine plan"],
+ro:[["First seizure","Known epilepsy"],["Hypoglycaemia","BGL 5.2"],["Meningitis","No neck stiffness; clear cause (missed medicines)"],["Breakthrough seizure cluster (recovering between seizures)","She hasn't fully recovered between seizures (stayed sleepy, GCS 13)"]],
+roDone:"Vomiting stops epilepsy medicines being absorbed. That's a common cause of breakthrough seizures. Each seizure was under five minutes, but two or more seizures without full recovery between them is still status epilepticus.",
+model:"<p><b>Working diagnosis: status epilepticus (recurrent seizures without full recovery between), on a background of epilepsy, from vomited medicines.</b></p><ul><li><b>History:</b> three generalised seizures in four hours without full recovery between; usually one a month; vomiting for two days and unable to keep her medicines down.</li><li><b>Findings:</b> postictal (GCS 13); no injuries. HR 110, BGL 5.2.</li><li><b>CPG EAS 5.8 red flags:</b> significant change in her usual pattern; not recovering to a safe postictal state.</li></ul><p><b>Less likely:</b> first seizure, hypoglycaemia, meningitis.</p>",
+checks:["Named status epilepticus (recurrent seizures without full recovery between)","Recognised the change in pattern as a red flag","Linked it to vomited medicines","Asked about recovery between seizures","Checked BGL","Knew her rescue medicine plan"],
 dispo:{q:"What's the most appropriate referral?", opts:[
   ["A clear recommendation for ED by ambulance: a significant change in her seizure pattern and incomplete recovery are red flags",""],
   ["Leave her with her flatmate and a GP review in 72 hours","She has red flags."],
@@ -9985,7 +9991,7 @@ v:{hr:124, hrq:"regular", rr:24, sbp:104, dbp:60, spo2:97, temp:38.6, bgl:4.6, p
 vEx:"Tachycardia, cold peripheries, delayed CRT: early shock, more than you'd expect from flu.",
 ex:{keySys:["Integumentary / endocrine","Neurological"], f:{"Integumentary / endocrine|Skin: rash, hives or swelling":"No rash on first look. On re-examination 10 minutes later, three tiny non-blanching spots on the left ankle and one on the lower abdomen.","Integumentary / endocrine|Skin: colour, temperature and moisture":"Pale, cold hands and feet, mottling on the knees.","Neurological|Neck stiffness":"No neck stiffness."}, key:FEV_KEY},
 dxFb:{"Viral respiratory illness / URTI":"Cold hands and feet, leg pain and early shock are warning signs, and the re-examination found petechiae.","Poisoning / intoxication: recreational drugs or alcohol":"His last drink was two days ago; fever and petechiae don't fit.","Gastroenteritis":"No diarrhoea; shock and petechiae."},
-ro:[["Hangover","Fever, shock and petechiae"],["Flu","Early shock and non-blanching spots"],["Gastroenteritis","Petechiae, leg pain, cold peripheries"],["Meningitis alone","No neck stiffness; signs of shock"]],
+ro:[["Hangover","Fever, shock and petechiae"],["Flu","Early shock and non-blanching spots"],["Gastroenteritis","Petechiae, leg pain, cold peripheries, no diarrhoea or vomiting"],["Meningitis alone","No neck stiffness; signs of shock"]],
 roDone:"Keep re-examining the skin every 10–15 minutes.",
 model:"<p><b>Working diagnosis: early meningococcal septicaemia. Time-critical.</b></p><ul><li><b>History:</b> six hours of fever, vomiting, severe leg pain, cold hands and feet.</li><li><b>Findings:</b> HR 124, CRT 3 seconds, mottled knees; petechiae appeared on re-examination.</li></ul>",
 checks:["Re-examined the skin","Took the early warning signs seriously","Didn't accept 'hangover'","Moved early"],
@@ -10151,12 +10157,12 @@ v:{hr:96, hrq:"regular", rr:22, sbp:132, dbp:80, spo2:95, temp:38.2, bgl:12.4, k
 vEx:"Mild tachypnoea (orange flag), SpO₂ 95% (not below 94%), BGL up with illness; ketones normal (he's on an SGLT2 inhibitor, so check them).",
 ex:{keySys:["Respiratory"], f:{"Respiratory|Auscultation":"Scattered coarse sounds that clear with coughing. No focal crackles."}, key:FEV_KEY},
 dxFb:VRI_FB,
-ro:[["Pneumonia","No focal crackles, SpO₂ 95%"],["DKA","Ketones 0.4"],["Sepsis","No organ dysfunction"],["Heart failure","No oedema or orthopnoea"]],
+ro:[["Pneumonia","No focal crackles, SpO₂ 95%"],["DKA","Ketones 0.4"],["Sepsis","No red flags; two amber flags (HR 96, RR 22), so screen and safety-net"],["Heart failure","No oedema or orthopnoea"]],
 roDone:"Orange flags send people to primary care within 24 hours.",
 model:"<p><b>Working diagnosis: viral respiratory illness with orange flags.</b></p><ul><li><b>History:</b> three days, purulent sputum, diabetes, Māori and 48.</li><li><b>Findings:</b> RR 22, SpO₂ 95%, BGL 12.4, ketones normal.</li><li><b>Orange flags:</b> tachypnoea, diabetes, purulent sputum, Māori aged 45+.</li></ul>",
-checks:["Applied the age flag for Māori","Checked ketones on an SGLT2 inhibitor","Went through red flags"],
+checks:["Applied the age flag for Māori","Checked ketones on an SGLT2 inhibitor","Went through red flags and screened for sepsis: suspected infection, yes; red flags, none; amber flags, two (HR 96, RR 22), so lower threshold and safety-net"],
 dispo:{q:"Rawiri has several orange flags and no red flags. What's appropriate?", opts:[
-  ["Primary care within 24 hours, with clear worsening advice",""],
+  ["Primary care within 24 hours, with clear worsening advice, ideally the same day. Sepsis screen: no red flags, but two amber flags (HR 96, RR 22), so the threshold for transport is lower; transport if timely primary care can't be arranged. Remind him of sick-day advice for empagliflozin and metformin",""],
   ["Self-care only","Orange flags need primary care."],
   ["ED by ambulance","No red flags."],
   ["Review in a week","Within 24 hours."]], a:0, ex:VRI_EX},
@@ -10338,7 +10344,7 @@ dispo:{q:"Her friends say they'll take her home to calm down.", opts:[
   ["Agree. The tingling shows it's a panic attack","The tingling is from fast breathing, but her wheeze and SpO₂ show asthma."],
   ["Coach her breathing into a paper bag","That doesn't treat asthma, and rebreathing isn't recommended."],
   ["Leave her with her friends and advise her to see a GP about an inhaler","She has an untreated asthma exacerbation right now."]], a:0,
-  ex:"CPG EAS 2.1: if she clearly improves with treatment and has no red flags, non-transport may be possible, but only after observation for at least 20 minutes after the last bronchodilator and with follow-up arranged."},
+  ex:"CPG EAS 2.1: if she clearly improves with treatment and has no red flags, non-transport may be possible, provided all non-transport criteria are met, including observation for at least 20 minutes after the final bronchodilator, prednisone if indicated and available, an information sheet and healthcare review within two days."},
 tip:"Listen to the chest of anyone who's breathless, even if everyone says it's a panic attack."
 });
 
@@ -10483,7 +10489,7 @@ roDone:"Not every COPD flare is severe. Grading it properly is what lets you mak
 model:"<p><b>Working diagnosis: mild to moderate COPD exacerbation (CPG EAS 2.2), triggered by a viral illness and dust.</b></p><ul><li><b>History:</b> known COPD, ex-smoker; three days of a cold with more wheeze and cough, clear sputum; has an action plan.</li><li><b>Findings:</b> full sentences, mild wheeze on both sides, no indrawing. RR 20, HR 92, SpO₂ 92% (usual about 93%), temp 37.1 °C.</li><li><b>Severity:</b> mild to moderate: sentences, SpO₂ near his usual, no significant indrawing.</li></ul><p><b>Less likely:</b> pneumonia, asthma, pulmonary oedema, pneumothorax.</p>",
 checks:["Named COPD exacerbation","Graded it as mild to moderate with the CPG table","Compared the SpO₂ with his usual","Asked about his action plan","Identified the trigger","Moved him out of the dusty shed"],
 dispo:{q:"After using his inhaler, Ivan is back to his usual. He wants to stay home.", opts:[
-  ["That can be appropriate: no red flags, observe for at least 20 minutes after his last bronchodilator, provide prednisone and an information sheet if indicated, and advise a GP review within two days",""],
+  ["That can be appropriate: no red flags and recovery to his usual respiratory state, observe for at least 20 minutes after his last bronchodilator, provide prednisone and an information sheet if indicated, and advise a GP review within two days",""],
   ["He must go to ED because he has COPD","Mild to moderate COPD that clearly improves can be managed without transport if the criteria are met."],
   ["Leave straight away, because he's improved","He needs observing for at least 20 minutes after his last bronchodilator."],
   ["He can stay home, and doesn't need any follow-up","He should see a healthcare professional within two days."]], a:0,
@@ -10530,7 +10536,7 @@ dxFb:{"Pleurisy":"He does have pleuritic pain, but there's much more going on: r
   "Sepsis":"Yes, he has features of sepsis. The source is his chest, so name the pneumonia as the cause."},
 ro:[["Pleurisy","Rusty sputum, high fever, dullness and crackles at the base"],["Pulmonary embolism","No risk factors; fever and productive cough"],["Viral illness","Focal crackles and dullness"],["Pneumothorax","Dull, not hyper-resonant; crackles present"]],
 roDone:"Focal crackles, dullness and harsh breath sounds in one area point to consolidation.",
-model:"<p><b>Working diagnosis: pneumonia (right lower lobe), with features of sepsis.</b></p><ul><li><b>History:</b> three days of fevers with rigors, cough with rusty sputum, worsening breathlessness and right pleuritic pain. Smoker.</li><li><b>Findings:</b> reduced expansion, dull percussion, crackles and harsh breath sounds at the right base. RR 24, HR 112, SpO₂ 92%, temp 39.2 °C, BP 118/72.</li><li><b>Sepsis (CPG EAS 6.2):</b> features of concern (tachypnoea, HR 91–130), rigors.</li></ul><p><b>Less likely:</b> pleurisy alone, PE (no risk factors), viral illness alone, pneumothorax.</p>",
+model:"<p><b>Working diagnosis: pneumonia (right lower lobe), with features of sepsis.</b></p><ul><li><b>History:</b> three days of fevers with rigors, cough with rusty sputum, worsening breathlessness and right pleuritic pain. Smoker.</li><li><b>Findings:</b> reduced expansion, dull percussion, crackles and harsh breath sounds at the right base. RR 24, HR 112, SpO₂ 92%, temp 39.2 °C, BP 118/72.</li><li><b>Sepsis (CPG EAS 6.2):</b> Features of concern under CPG 6.2 include tachypnoea and HR 91–130. Rigors support suspected infection but are not separately listed in the bacterial sepsis features table.</li></ul><p><b>Less likely:</b> pleurisy alone, PE (no risk factors), viral illness alone, pneumothorax.</p>",
 checks:["Named pneumonia and its location","Used the focal chest findings","Used the sputum and fever","Recognised features of sepsis","Considered PE","Noted his penicillin allergy"],
 dispo:{q:"Sam asks if his GP could just prescribe antibiotics.", opts:[
   ["Give a clear recommendation for ED by ambulance: he has signs of sepsis from a chest infection",""],
@@ -10779,7 +10785,7 @@ dxFb:{"Tension pneumothorax":"Right to check. But his trachea is midline, his ne
   "Chest wall (musculoskeletal) pain":"No injury, and there are clear signs inside the chest."},
 ro:[["Tension pneumothorax","Trachea midline; neck veins not raised; vital signs normal"],["ACS","Age 21; pleuritic; normal 12-lead; one-sided chest signs"],["Pulmonary embolism","No risk factors; hyper-resonant left side"],["Chest wall pain","No injury; signs inside the chest"]],
 roDone:"Tall, thin young men (and people who smoke cannabis) are the classic group for a spontaneous pneumothorax.",
-model:"<p><b>Working diagnosis: left spontaneous pneumothorax.</b></p><ul><li><b>History:</b> sudden sharp left pleuritic pain and breathlessness at rest. Tall, thin, vapes and smokes cannabis; possible family history.</li><li><b>Findings:</b> reduced expansion, hyper-resonance and reduced breath sounds on the left. Trachea midline, neck veins not raised. HR 98, RR 20, SpO₂ 96%, BP 124/76.</li><li><b>Not tension:</b> stable vital signs, midline trachea.</li></ul><p><b>Less likely:</b> tension pneumothorax, ACS, PE, chest wall pain.</p>",
+model:"<p><b>Working diagnosis: left spontaneous pneumothorax.</b></p><ul><li><b>History:</b> sudden sharp left pleuritic pain and breathlessness at rest. Tall, thin, vapes and smokes cannabis; possible family history.</li><li><b>Findings:</b> reduced expansion, hyper-resonance and reduced breath sounds on the left. Trachea midline, neck veins not raised. HR 98, RR 20, SpO₂ 96%, BP 124/76.</li><li>No current evidence of obstructive shock; tension pneumothorax may develop despite an initially midline trachea.</li></ul><p><b>Less likely:</b> tension pneumothorax, ACS, PE, chest wall pain.</p>",
 checks:["Named pneumothorax and the side","Used hyper-resonance and reduced breath sounds","Checked for signs of tension","Used his build and smoking","Asked about family history","Took a 12-lead"],
 dispo:{q:"What's the right referral decision?", opts:[
   ["A clear recommendation for ED by ambulance, reassessing on the way for any signs of tension",""],
@@ -11136,7 +11142,7 @@ roDone:"Long-standing lung disease can strain the right side of the heart. Raise
 model:"<p><b>Working diagnosis: cor pulmonale (right-sided heart failure from COPD).</b></p><ul><li><b>History:</b> severe COPD on home oxygen; a month of worsening breathlessness, leg and abdominal swelling, right upper abdominal ache, early fullness. No cardiac history.</li><li><b>Findings:</b> very raised neck veins, deep leg oedema to the knees, swollen abdomen with a tender liver edge, cyanosed lips. Chest: wheeze, no basal crackles. SpO₂ 86% on home oxygen (usual 88–90%).</li></ul><p><b>Less likely:</b> left heart failure, COPD exacerbation alone, pulmonary oedema, PE.</p>",
 checks:["Named cor pulmonale","Linked it to her COPD","Used the raised neck veins and liver swelling","Noted the absence of basal crackles","Compared her SpO₂ with her usual on oxygen","Compared both legs"],
 dispo:{q:"What's the most appropriate referral?", opts:[
-  ["A clear recommendation for ED by ambulance: her SpO₂ is below her usual on oxygen, and she has significant new swelling",""],
+  ["A clear recommendation for ED by ambulance: her SpO₂ is below 88% despite supplemental oxygen, and she has significant new swelling",""],
   ["Turn her oxygen up and leave","Turning it up risks hypercarbia, and she still needs a medical review."],
   ["Her GP can review her next week","She's below her usual SpO₂ with worsening fluid overload. She needs review today."],
   ["She doesn't need anything new, because she has COPD","This is a new and serious complication."]], a:0,
@@ -11231,7 +11237,7 @@ dxFb:{"Cardiac tamponade":"Very close: he may be heading that way. His BP is sti
   "Hyperkalaemia":"Missing dialysis can raise potassium, and ED will check it. That doesn't explain the muffled heart sounds or raised neck veins."},
 ro:[["Cardiac tamponade","BP still holding; not shocked (reassess often)"],["Pericarditis","Muffled heart sounds, no rub; small complexes"],["Pulmonary oedema","Few crackles; no severe distress"],["Hyperkalaemia","Doesn't explain muffled sounds or raised neck veins (ED to check)"]],
 roDone:"Missing dialysis can cause fluid to build up around the heart. Muffled heart sounds, raised neck veins and small complexes are the clues.",
-model:"<p><b>Working diagnosis: pericardial effusion (uraemic), at risk of tamponade.</b></p><ul><li><b>History:</b> kidney failure on dialysis, missed two sessions; a week of breathlessness, dull chest ache eased by leaning forward, light-headed on standing.</li><li><b>Findings:</b> muffled heart sounds, raised neck veins, pulse weaker on breathing in. HR 108, BP 112/76 (low for him), SpO₂ 95%. 12-lead printout: low QRS voltage; reviewed as no STEMI.</li></ul><p><b>Less likely:</b> tamponade (BP holding, for now), pericarditis, pulmonary oedema, hyperkalaemia (ED to check).</p>",
+model:"<p><b>Working diagnosis: pericardial effusion (uraemic), at risk of tamponade.</b></p><ul><li><b>History:</b> kidney failure on dialysis, missed two sessions; a week of breathlessness, dull chest ache eased by leaning forward, light-headed on standing.</li><li><b>Findings:</b> muffled heart sounds, raised neck veins, pulse weaker on breathing in. HR 108, BP 112/76 (low for him), SpO₂ 95%. 12-lead printout: low QRS voltage; reviewed as no STEMI.</li></ul><p>Tamponade remains a significant concern given raised neck veins, muffled heart sounds and possible pulsus paradoxus, despite preserved blood pressure.</p><p><b>Less likely:</b> pericarditis, pulmonary oedema, hyperkalaemia (ED to check).</p>",
 checks:["Named pericardial effusion","Linked it to missed dialysis","Used the muffled heart sounds and raised neck veins","Compared his BP with his usual","Transmitted the 12-lead for review","Recognised the risk of tamponade"],
 dispo:{q:"Wayne asks if he can go straight to the dialysis unit instead of ED.", opts:[
   ["Give a clear recommendation for ED by ambulance: the fluid around his heart needs assessment, and he could deteriorate quickly",""],
@@ -11655,7 +11661,7 @@ roDone:"Older people on diuretics become dehydrated quickly with diarrhoea and v
 model:"<p><b>Working diagnosis: hypovolaemic shock from gastroenteritis.</b></p><ul><li><b>History:</b> three days of profuse watery diarrhoea and vomiting after a barbecue (others affected); unable to keep fluids down; little urine; still taking furosemide.</li><li><b>Findings:</b> pale, cool, dry; tented skin; confused (GCS 14). HR 122, BP 82/50 (usual 140), CRT 4 seconds, RR 22.</li><li><b>Time-critical.</b></li></ul><p><b>Less likely:</b> simple faint, internal haemorrhage, sepsis alone, cardiogenic shock.</p>",
 checks:["Named hypovolaemic shock","Identified the cause","Compared her BP with her usual","Asked about diuretics","Asked about blood in stool or vomit","Recognised it's time-critical"],
 dispo:{q:"What's the right referral decision?", opts:[
-  ["A clear recommendation for ED by ambulance, moving early, with paramedic backup considered for her hypovolaemia",""],
+  ["A clear recommendation for ED by ambulance, moving early, requesting Paramedic backup for hypovolaemia and poor perfusion, and ICP/CCP backup if shock is severe",""],
   ["Encourage fluids and leave","She's shocked."],
   ["GP visit tomorrow","She's time-critical."],
   ["Stop her furosemide and review tomorrow","She's shocked now."]], a:0,
@@ -11701,7 +11707,7 @@ roDone:"Young people can compensate for a lot of fluid loss. By the time the BP 
 model:"<p><b>Working diagnosis: hypovolaemic shock from traveller's diarrhoea.</b></p><ul><li><b>History:</b> two days of profuse watery diarrhoea after returning from Bali; fainted on standing; thirsty.</li><li><b>Findings:</b> pale, cool, dry. HR 126, BP 92/58, CRT 3 seconds, RR 22, lying flat.</li></ul><p><b>Less likely:</b> simple faint, sepsis, internal haemorrhage, arrhythmia.</p>",
 checks:["Named hypovolaemic shock","Didn't accept 'just Bali belly'","Recognised compensation in a young person","Asked about travel","Asked about blood in the stool","Kept him flat"],
 dispo:{q:"Nikau wants to stay home and keep drinking water.", opts:[
-  ["Explain he's in shock from fluid loss, and give a clear recommendation for ED by ambulance",""],
+  ["Recommend ED by ambulance for hypovolaemic shock and request Paramedic backup, escalating to ICP/CCP if shock is severe",""],
   ["Agree, with electrolyte drinks","He's shocked."],
   ["GP tomorrow","He needs treatment now."],
   ["More loperamide","He needs fluids, urgently."]], a:0,
@@ -11930,7 +11936,7 @@ roDone:"Being stunned for a few seconds isn't loss of consciousness under the CP
 model:"<p><b>Working diagnosis: concussion (mild TBI).</b></p><ul><li><b>History:</b> head clash, stunned for a couple of seconds, no amnesia; headache, nausea, fogginess, light sensitivity.</li><li><b>Findings:</b> GCS 15, sways on heel-to-toe walking, no focal signs, neck cleared clinically.</li><li><b>Flags:</b> orange (mild symptoms); no red flags.</li></ul>",
 checks:["Asked a witness how long she was out","Checked balance and coordination","Cleared her neck clinically","Gave worsening advice"],
 dispo:{q:"What do you recommend for Sophie?", opts:[
-  ["Stop playing today, see a GP within 48 hours, an information sheet, and clear worsening advice, with someone staying with her",""],
+  ["Stop playing today, Immediately cease activities that risk further head injury and follow an appropriate graduated return-to-sport process following medical assessment. See a GP within 48 hours, an information sheet and clear worsening advice, with someone staying with her",""],
   ["Back on court if the headache settles","Any concussion symptom means she stops playing."],
   ["ED by ambulance","No red flags: brief stunning isn't loss of consciousness."],
   ["No follow-up","Concussion needs review before she returns to sport."]], a:0, ex:CONC_EX},
@@ -11972,7 +11978,7 @@ roDone:"Lower your threshold for ED when the patient is intoxicated.",
 model:"<p><b>Working diagnosis: traumatic brain injury in an intoxicated patient.</b></p><ul><li><b>Mechanism:</b> fall down eight concrete steps, head strike.</li><li><b>Findings:</b> GCS 13 (E3 V4 M6), loss of consciousness for about a minute, two vomits, forehead wound, possible neck tenderness; on aspirin.</li><li><b>Red flags:</b> loss of consciousness, abnormal GCS, more than one vomit.</li></ul>",
 checks:["Didn't accept 'just drunk'","Checked the BGL","Didn't clear the neck","Asked about blood thinners"],
 dispo:{q:"Wayne wants a taxi home. What's appropriate?", opts:[
-  ["ED by ambulance with spinal care: several red flags, and he doesn't have capacity to refuse while confused",""],
+  ["ED by ambulance with spinal care: several red flags and assess his decision-making capacity. His confusion and head injury raise significant concerns about his ability to make an informed refusal",""],
   ["Taxi home with a friend","Red flags: loss of consciousness, GCS 13, two vomits."],
   ["Sleep it off at the bar","He needs CT."],
   ["Police custody","He's a patient with a head injury."]], a:0, ex:CONC_EX+" CPG EAS 1.4 Patient Capacity."},
@@ -12199,7 +12205,7 @@ roDone:"Always check what's below the injury: pulse, feeling and movement.",
 model:"<p><b>Working diagnosis: distal radius fracture (right wrist).</b></p><ul><li><b>History:</b> fall onto an outstretched hand, heard a crack; osteoporosis.</li><li><b>Findings:</b> 'dinner fork' deformity, bony tenderness, pulses present, mild fingertip tingling.</li></ul>",
 checks:["Asked why she fell","Checked pulses, feeling and movement","Looked for other injuries"],
 dispo:{q:"After splinting and analgesia, what's appropriate?", opts:[
-  ["Transport to a hospital with orthopaedic facilities (the fracture is displaced), rechecking the circulation after splinting",""],
+  ["Request appropriate backup for realignment of the significantly displaced fracture where feasible and safe. Reassess distal neurovascular status after realignment and splinting, and transport to a hospital with orthopaedic surgical facilities",""],
   ["GP tomorrow","A displaced fracture needs orthopaedic care."],
   ["Home with ice","It's a displaced fracture."],
   ["Major trauma hospital by helicopter","An isolated wrist fracture isn't major trauma."]], a:0, ex:LIMB_EX},
@@ -12233,7 +12239,7 @@ roDone:"Check the 'badge' area for numbness: the axillary nerve can be stretched
 model:"<p><b>Working diagnosis: anterior dislocation of the left shoulder (recurrent).</b></p><ul><li><b>History:</b> tackle with the arm abducted and pulled back; two previous dislocations.</li><li><b>Findings:</b> squared-off shoulder, anterior bulge, pulse present, numb badge area.</li></ul>",
 checks:["Asked about previous dislocations","Checked pulses, feeling and movement","Tested the badge area"],
 dispo:{q:"What's the plan for Liam?", opts:[
-  ["Support the arm and give analgesia per CPG, then request Paramedic backup for relocation per the shoulder dislocation CPG, or transport to ED",""],
+  ["Support the arm and give analgesia per CPG, then consider appropriate backup for relocation only if all the criteria in CPG 4.13 are met. Reassess neurovascular status before and after relocation, or transport to ED",""],
   ["Pull it back in yourself","Relocation is for personnel authorised under the CPG."],
   ["GP tomorrow","It needs relocating today."],
   ["Back on the field once the pain settles","It's still dislocated."]], a:0, ex:"CPG EAS 4.13 Shoulder Dislocation; CPG EAS 4.11."},
@@ -12340,7 +12346,7 @@ dxFb:{"Hypothermia":"He's mildly hypothermic from the long lie; the injury is a 
 dxAccept:{},
 ro:[["Simple trip","Light-headed on standing, doesn't remember falling"],["Head injury","No scalp injury"],["Pelvic fracture","Leg short and rotated; pelvis not tender"],["Stroke","No focal signs"]],
 roDone:"The fall is often the result of something else. Ask why.",
-model:"<p><b>Working diagnosis: right neck of femur fracture after a long lie, with mild hypothermia and possible postural syncope.</b></p><ul><li><b>History:</b> light-headed standing at night, doesn't remember the fall, nine hours on the floor; on furosemide, metoprolol, tamsulosin, cilazapril.</li><li><b>Findings:</b> leg short and rotated, temp 35.1, BP 102/58 (usual 140), HR 56, pressure marks.</li></ul>",
+model:"<p><b>Working diagnosis: right neck of femur fracture after a long lie, with cold exposure, a low measured temperature and possible postural syncope.</b></p><ul><li><b>History:</b> light-headed standing at night, doesn't remember the fall, nine hours on the floor; on furosemide, metoprolol, tamsulosin, cilazapril.</li><li><b>Findings:</b> leg short and rotated, temp 35.1, BP 102/58 (usual 140), HR 56, pressure marks.</li></ul>",
 checks:["Asked why he fell","Measured temperature","Did a 12-lead","Checked pressure areas"],
 dispo:{q:"Where does Arthur go?", opts:[
   ["ED by ambulance (hospital with orthopaedic facilities), warming him, and handing over the possible syncope, long lie and pressure areas",""],
@@ -12420,7 +12426,7 @@ roDone:"Never spring or rock the pelvis.",
 model:"<p><b>Working diagnosis: pelvic fracture with haemorrhagic shock. Time-critical.</b></p><ul><li><b>Mechanism:</b> side impact into the driver's door.</li><li><b>Findings:</b> pelvic pain, right hip bruising, right leg shortening, HR 128, BP 94/72 (narrow pulse pressure), CRT 4 seconds.</li><li><b>Major trauma:</b> yes, shock.</li></ul>",
 checks:["Did a rapid body survey","Didn't spring the pelvis","Recognised shock","Moved early"],
 dispo:{q:"Where does Kiri go?", opts:[
-  ["Time-critical to a major trauma hospital, with backup and early notification",""],
+  ["Time-critical transport to a major trauma hospital, with appropriate advanced backup, pelvic stabilisation and early hospital notification",""],
   ["The nearest hospital without trauma services","Shock means major trauma."],
   ["Wait for her BP to drop further","BP is a late sign."],
   ["Spring the pelvis to confirm first","That can restart bleeding."]], a:0, ex:MT_EX},
@@ -12485,7 +12491,7 @@ ex:{keySys:["Musculoskeletal","Cardiovascular"], f:{"Musculoskeletal|Lower limbs
 dxFb:{"Fracture / dislocation":"There may be a fracture, but pain out of proportion, a rock-hard compartment and pain on stretching the muscles is compartment syndrome.","Cellulitis":"No redness or fever; a recent injury.","Pulmonary embolism":"No chest symptoms. (A DVT is a differential for the leg.)"},
 ro:[["Simple bruise","Pain worsening, not improving; rock-hard compartment"],["Fracture alone","Pain on passive stretch, numbness"],["DVT","Recent trauma; tense, not soft"],["Vascular injury","Pulses present"]],
 roDone:"A pulse doesn't rule it out: pulses are lost very late.",
-model:"<p><b>Working diagnosis: compartment syndrome of the left lower leg. Time-critical.</b></p><ul><li><b>History:</b> kick to the shin, pain worsening over five hours despite analgesia, tingling.</li><li><b>Findings:</b> tense, hard swollen shin, severe pain on moving the toes, reduced sensation, pulses present.</li></ul>",
+model:"<p><b>Working diagnosis: compartment syndrome of the left lower leg. Time-critical.</b></p><ul><li><b>History:</b> kick to the shin, pain worsening over five hours despite analgesia, tingling.</li><li><b>Findings:</b> tense, hard swollen shin, Severe pain on passive stretching of the muscles within the affected compartment, reduced sensation, pulses present.</li></ul>",
 checks:["Recognised pain out of proportion","Tested pain on passive stretch","Checked sensation and pulses"],
 dispo:{q:"Where does Josh go?", opts:[
   ["ED by ambulance to a hospital with orthopaedic surgical facilities, time-critical; muscle and nerve damage becomes permanent within hours",""],
@@ -12576,7 +12582,7 @@ roDone:"Percussion separates blood (dull) from air (resonant).",
 model:"<p><b>Working diagnosis: left haemothorax with rib fractures and shock. Time-critical.</b></p><ul><li><b>Mechanism:</b> 2.5-metre fall onto a rail; on dual antiplatelets.</li><li><b>Findings:</b> left rib crepitus, reduced movement, dull percussion and reduced breath sounds at the left base, HR 122, BP 96/70, SpO₂ 89%.</li><li><b>Major trauma:</b> yes, respiratory distress and shock.</li></ul>",
 checks:["Percussed both sides","Checked neck veins and trachea","Asked about blood thinners","Moved early"],
 dispo:{q:"Where does Craig go?", opts:[
-  ["Time-critical to a major trauma hospital, with backup and early notification",""],
+  ["Time-critical transport to a major trauma hospital, with appropriate advanced backup for respiratory distress and shock, and early hospital notification",""],
   ["The nearest GP clinic","Respiratory distress and shock."],
   ["Wait for the pain to settle","Time-critical."],
   ["Any ED, non-urgent","Major trauma criteria are met."]], a:0, ex:MT_EX+" Dual antiplatelet therapy is an additional risk factor."},
@@ -12901,8 +12907,8 @@ v:{hr:112, hrq:"regular", rr:22, sbp:108, dbp:64, spo2:98, temp:38.9, bgl:5.6, p
 vEx:"Use the maternity EWS: she's pregnant. Fever, tachycardia and raised RR.",
 ex:{keySys:["Gastrointestinal / genitourinary"], f:{"Gastrointestinal / genitourinary|Renal angles (loins)":"Tender over the left renal angle.","Gastrointestinal / genitourinary|Abdomen: inspection and palpation":"Soft, uterus non-tender, consistent with 24 weeks."}, key:URI_KEY},
 dxFb:Object.assign({"Antepartum haemorrhage (APH)":"No bleeding and the uterus isn't tender.","Pre-eclampsia":"BP is normal, and there's no headache or visual change."},PYELO_FB),
-ro:[["Placental abruption","No bleeding; uterus soft and non-tender"],["Pre-eclampsia","BP 108/64; no headache"],["Labour","No tightenings"],["Lower UTI","Fever, rigors and loin tenderness"]],
-roDone:"Pregnancy is an orange flag on its own; loin pain is a red flag.",
+ro:[["Placental abruption","No bleeding; uterus soft and non-tender"],["Pre-eclampsia","BP 108/64; with no apparent clinical features of end-organ dysfunction."],["Labour","No tightenings"],["Lower UTI","Fever, rigors and loin tenderness"]],
+roDone:"Pregnancy is an orange flag under CPG 6.7 (UTI) but a red flag under CPG 13.2 (abdominal pain). Loin pain is a red flag under both guidelines.",
 model:"<p><b>Working diagnosis: pyelonephritis in pregnancy.</b></p><ul><li><b>History:</b> 24 weeks pregnant, days of burning urine, now left flank pain, fever, chills.</li><li><b>Findings:</b> temperature 38.9, HR 112, left renal angle tenderness, uterus soft, baby moving.</li></ul><p><b>Less likely:</b> abruption, pre-eclampsia, labour.</p>",
 checks:["Used the maternity EWS","Asked about the baby","Checked the renal angles","Ruled out obstetric causes"],
 dispo:{q:"Where does Sela go?", opts:[
@@ -13098,7 +13104,7 @@ dxFb:{"Hypoglycaemia":"Always check: BGL 7.4.",
   "Seizure (first or unexplained)":"No shaking was seen."},
 ro:[["Hypoglycaemia","BGL 7.4"],["TIA","Signs persist"],["Bell's palsy","Forehead spared; arm, leg and speech involved"],["Seizure","No shaking seen"]],
 roDone:"AF without a blood thinner is a major cause of clot-related stroke.",
-model:"<p><b>Working diagnosis: acute stroke, probably ischaemic (AF, not anticoagulated).</b></p><ul><li><b>History:</b> sudden right face, arm and leg weakness and word-finding difficulty at breakfast; last known well 8:05 am; AF, declined anticoagulation; no headache, seizure or trauma.</li><li><b>Findings:</b> FAST positive (right face sparing the forehead, right arm, speech); right visual field loss; GCS 14 (E4 V4 M6). AF rate 84, BP 168/92. BGL 7.4.</li></ul><p><b>Less likely:</b> hypoglycaemia, TIA, Bell's palsy, seizure.</p>",
+model:"<p><b>Working diagnosis: acute stroke, probably ischaemic (AF, not anticoagulated). Acute stroke with suspected ischaemic aetiology given AF without anticoagulation. Brain imaging is required to determine the stroke subtype.</b></p><ul><li><b>History:</b> sudden right face, arm and leg weakness and word-finding difficulty at breakfast; last known well 8:05 am; AF, declined anticoagulation; no headache, seizure or trauma.</li><li><b>Findings:</b> FAST positive (right face sparing the forehead, right arm, speech); right visual field loss; GCS 14 (E4 V4 M6). AF rate 84, BP 168/92. BGL 7.4.</li></ul><p><b>Less likely:</b> hypoglycaemia, TIA, Bell's palsy, seizure.</p>",
 checks:["Named stroke","Did FAST and recorded the last known well time","Checked BGL","Asked about seizure","Asked about blood thinners","Kept scene time short"],
 dispo:STROKE_DISPO("8:05 am"),
 tip:"Get the last known well time from the person who saw them last, as exactly as you can."
@@ -13157,15 +13163,15 @@ patient:{name:"Pita Hēmi", pronoun:"he", age:61},
 mdt:"61-year-old male, dizziness and vomiting. Conscious and breathing.",
 scene:"A bowling club. Pita is sitting on the floor against the wall, vomiting into a bucket. A friend says: \"He's had a couple of beers. He stood up and fell over.\"",
 ps:{resp:"He looks at you and answers.", avpu:"A",
-  air:"Patent. Speech a little slurred.",
+  air:"Patent. Speech clear.",
   breath:"Normal rate.",
   circ:"Radial pulse present, regular, normal rate. Skin pale and sweaty. CRT under 2 seconds.",
   sweep:{need:true, why:"He fell. Check for head injury and any bleeding."},
-  dis:"Alert and orientated. Speech a little slurred. Moves all four limbs, power equal. Pupils equal and reactive.", gcs:[4,5,6],
+  dis:"Alert and orientated. Speech clear. Moves all four limbs, power equal. Pupils equal and reactive.", gcs:[4,5,6],
   env:"Club floor. Room to bring the stretcher.",
   move:"now", moveWhy:"He can't walk and a stroke is possible. Move him on the stretcher now."},
 f1:{open:"\"The room started spinning about 40 minutes ago, out of nowhere. I can't stand up. I've only had two beers.\"",
-  sx:[{label:"dizziness", S:"\"The room is spinning.\"", O:"Suddenly, 40 minutes ago, while sitting.", C:"Spinning, and he can't balance.", A:"Vomiting, double vision, slurred speech.", T:"Constant since it started.", E:"No better when he keeps his head still. Nothing helps."}],
+  sx:[{label:"dizziness", S:"\"The room is spinning.\"", O:"Suddenly, 40 minutes ago, while sitting.", C:"Spinning, and he can't balance.", A:"Vomiting and double vision.", T:"Constant since it started.", E:"No better when he keeps his head still. Nothing helps."}],
   pn:{headache:"\"A bit of a headache at the back of my head.\"", trauma:"\"I slid down the wall. I didn't hit my head.\"", gi:"Vomited four times.", pain_else:"\"My neck's a bit sore.\"", previous:"Never."},
   extra:[{n:"Last known well", q:"When were you last completely normal?", a:"\"About 7:20, when I was bowling.\"", key:true},{n:"Hearing", q:"Any change in your hearing or ringing in your ears?", a:"\"No.\"", key:true},{n:"Vision", q:"Any change in your vision?", a:"\"I'm seeing double.\"", key:true}],
   key:["headache","trauma","gi","pain_else","previous"]},
@@ -13175,7 +13181,7 @@ f4:{ideas:"\"Vertigo?\"", concerns:"\"I've never felt like this.\"", expectation
 v:{hr:82, hrq:"regular", rr:18, sbp:182, dbp:98, spo2:97, temp:36.7, bgl:6.6, ecgPrint:"Sinus rhythm, rate 82. Normal ECG.", pain:3},
 vEx:"Check his BGL. His BP is high.",
 ex:{keySys:["Neurological"],
-  f:{[NEU("BEFAST")]:"Balance: can't sit up without support. Eyes: double vision. Face symmetrical. No arm drift. Speech slightly slurred.",
+  f:{[NEU("BEFAST")]:"Balance: can't sit up without support. Eyes: double vision. Face symmetrical. No arm drift. Speech normal.",
      [NEU("Coordination and gait")]:"Finger-nose test: overshoots and wobbles with the left hand. Can't stand unaided. Nystagmus persists more than 10 seconds when he looks to the left.",
      [NEU("Eyes and vision")]:"Double vision. Persistent nystagmus. Pupils equal."},
   key:STROKE_KEY},
@@ -13184,7 +13190,7 @@ dxFb:{"Peripheral vertigo (e.g. labyrinthitis)":"That's what it might look like.
   "Hypoglycaemia":"BGL 6.6."},
 ro:[["Peripheral vertigo","Sudden; not positional; abnormal finger-nose test; persistent nystagmus; double vision"],["Intoxication","Two beers only; focal cerebellar signs"],["Hypoglycaemia","BGL 6.6"],["Head injury","Didn't hit his head"]],
 roDone:"FAST can miss posterior circulation strokes. Check balance, eyes and coordination.",
-model:"<p><b>Working diagnosis: posterior circulation (cerebellar) stroke.</b></p><ul><li><b>History:</b> sudden vertigo not affected by head position; vomiting; double vision; slurred speech; can't stand; occipital headache and neck pain; last known well 7:20 pm. Smoker with hypertension.</li><li><b>Findings:</b> FAST face and arms normal; can't sit unsupported; abnormal finger-nose test on the left; persistent nystagmus; double vision. BP 182/98, BGL 6.6.</li><li><b>Red flags (CPG EAS 13.9):</b> unable to walk, abnormal coordination, persistent nystagmus, visual disturbance, headache, neck pain.</li></ul><p><b>Less likely:</b> peripheral vertigo, intoxication, hypoglycaemia, head injury.</p>",
+model:"<p><b>Working diagnosis: posterior circulation (cerebellar) stroke.</b></p><ul><li><b>History:</b> sudden vertigo not affected by head position; vomiting; double vision; can't stand; occipital headache and neck pain; last known well 7:20 pm. Smoker with hypertension.</li><li><b>Findings:</b> FAST face and arms normal; can't sit unsupported; abnormal finger-nose test on the left; persistent nystagmus; double vision. BP 182/98, BGL 6.6.</li><li><b>Red flags (CPG EAS 13.9):</b> unable to walk, abnormal coordination, persistent nystagmus, visual disturbance, headache, neck pain.</li></ul><p><b>Less likely:</b> peripheral vertigo, intoxication, hypoglycaemia, head injury.</p>",
 checks:["Named stroke (posterior circulation)","Knew FAST can miss posterior strokes","Did a finger-nose test and checked for nystagmus","Didn't accept the 'drunk' label","Recorded the last known well time","Checked BGL"],
 dispo:{q:"Pita's FAST is negative, but you confidently suspect a posterior circulation stroke. What's the right referral decision?", opts:[
   ["Urgent transport to the designated stroke hospital if feasible and safe, with an early alert to ED and the last known well time (7:20 pm). Seek clinical advice if that means bypassing another hospital",""],
@@ -13231,7 +13237,7 @@ dxFb:{"Traumatic brain injury (TBI)":"He has a forehead graze, but his neighbour
   "Subarachnoid haemorrhage":"Possible with a headache and vomiting, but the dense one-sided weakness points to a bleed into the brain."},
 ro:[["Head injury","Minor graze; stroke signs explain the fall"],["Hypoglycaemia","BGL 7.8"],["Subarachnoid haemorrhage","Dense one-sided weakness"],["Seizure","Nothing to suggest one"]],
 roDone:"A very high BP, headache, vomiting and a falling GCS point to a bleed, but only a CT can confirm.",
-model:"<p><b>Working diagnosis: stroke, probably haemorrhagic.</b></p><ul><li><b>History:</b> collapse while gardening after a headache; vomiting; left-sided weakness; stopped his BP medicines; last known well 10:30 am.</li><li><b>Findings:</b> GCS 11 (E3 V3 M5); FAST positive (left face, arm, speech); eyes deviated right. BP 226/128, HR 54. BGL 7.8.</li><li><b>Time-critical:</b> airway at risk, falling GCS.</li></ul><p><b>Less likely:</b> head injury, hypoglycaemia, SAH, seizure.</p>",
+model:"<p><b>Working diagnosis: stroke, probably haemorrhagic. Acute stroke with features raising suspicion of intracranial haemorrhage. Brain imaging is required to determine the stroke subtype.</b></p><ul><li><b>History:</b> collapse while gardening after a headache; vomiting; left-sided weakness; stopped his BP medicines; last known well 10:30 am.</li><li><b>Findings:</b> GCS 11 (E3 V3 M5); FAST positive (left face, arm, speech); eyes deviated right. BP 226/128, HR 54. BGL 7.8.</li><li><b>Time-critical:</b> airway at risk, falling GCS.</li></ul><p><b>Less likely:</b> head injury, hypoglycaemia, SAH, seizure.</p>",
 checks:["Named stroke (likely haemorrhagic)","Cleared and protected the airway","Recorded the last known well time","Checked BGL","Recognised the falling GCS","Followed the stroke pathway"],
 dispo:STROKE_DISPO("10:30 am"),
 tip:"Clear the airway first. Then FAST, BGL and the last known well time."
@@ -13270,7 +13276,7 @@ ex:{keySys:["Neurological"],
 dxFb:{"Hypoglycaemia":"BGL 6.4.","Transient ischaemic attack (TIA)":"Her signs persist."},
 ro:[["Hypoglycaemia","BGL 6.4"],["TIA","Signs persist"],["Seizure","No shaking seen"],["Head injury","No falls"]],
 roDone:"Antibiotics can raise the INR in people on warfarin, increasing the risk of bleeding.",
-model:"<p><b>Working diagnosis: stroke, probably haemorrhagic (on warfarin, high INR).</b></p><ul><li><b>History:</b> sudden loss of speech and right weakness between 10:00 and 10:20 am; headache; vomiting; warfarin with an INR of 4.8 last week after antibiotics. Last known well 10:00 am.</li><li><b>Findings:</b> FAST positive (right face, arm, speech); GCS 12 (E4 V2 M6). BP 192/98, AF rate 88. BGL 6.4.</li></ul><p><b>Less likely:</b> hypoglycaemia, TIA, seizure, head injury.</p>",
+model:"<p><b>Working diagnosis: stroke, probably haemorrhagic (on warfarin, high INR). Acute stroke with features raising suspicion of intracranial haemorrhage. Brain imaging is required to determine the stroke subtype.</b></p><ul><li><b>History:</b> sudden loss of speech and right weakness between 10:00 and 10:20 am; headache; vomiting; warfarin with an INR of 4.8 last week after antibiotics. Last known well 10:00 am.</li><li><b>Findings:</b> FAST positive (right face, arm, speech); GCS 12 (E4 V2 M6). BP 192/98, AF rate 88. BGL 6.4.</li></ul><p><b>Less likely:</b> hypoglycaemia, TIA, seizure, head injury.</p>",
 checks:["Named stroke (likely haemorrhagic)","Asked about anticoagulants and found the high INR","Linked the antibiotics to the INR","Recorded the last known well time","Checked BGL","Included warfarin in the alert"],
 dispo:STROKE_DISPO("10:00 am"),
 tip:"Include anticoagulants in the stroke alert. It changes treatment."
@@ -13312,7 +13318,7 @@ dxFb:{"Bell's palsy":"Her idea. But Bell's palsy affects the whole side of the f
   "Hypoglycaemia":"BGL 6.0."},
 ro:[["Bell's palsy","Forehead spared; arm drift; slurred speech"],["Migraine","No history; persistent focal signs"],["Hypoglycaemia","BGL 6.0"],["TIA","Signs persist"]],
 roDone:"The forehead is the key: Bell's palsy affects it; a stroke usually spares it. But any new facial droop is FAST positive.",
-model:"<p><b>Working diagnosis: stroke, probably haemorrhagic.</b></p><ul><li><b>History:</b> sudden left facial droop with headache, clumsy left hand and slurred speech; untreated hypertension; smoker. Last known well 5:30 pm.</li><li><b>Findings:</b> FAST positive (left lower face sparing the forehead, left arm drift, speech); clumsy left finger-nose. BP 208/118. BGL 6.0.</li></ul><p><b>Less likely:</b> Bell's palsy (her idea), migraine, hypoglycaemia, TIA.</p>",
+model:"<p><b>Working diagnosis: stroke, probably haemorrhagic. Acute stroke with features raising suspicion of intracranial haemorrhage. Brain imaging is required to determine the stroke subtype.</b></p><ul><li><b>History:</b> sudden left facial droop with headache, clumsy left hand and slurred speech; untreated hypertension; smoker. Last known well 5:30 pm.</li><li><b>Findings:</b> FAST positive (left lower face sparing the forehead, left arm drift, speech); clumsy left finger-nose. BP 208/118. BGL 6.0.</li></ul><p><b>Less likely:</b> Bell's palsy (her idea), migraine, hypoglycaemia, TIA.</p>",
 checks:["Named stroke","Didn't accept the Bell's palsy label","Checked the forehead","Did a full FAST including the arms","Recorded the last known well time","Checked BGL"],
 dispo:STROKE_DISPO("5:30 pm"),
 tip:"Check the forehead. Bell's palsy affects it; a stroke usually spares it."
@@ -13494,7 +13500,7 @@ ro:[["Stroke","Forehead affected; limbs and speech normal (doctor to confirm)"],
 roDone:"Bell's palsy affects the whole half of the face, including the forehead. Ear pain, altered taste and sensitive hearing on that side are common.",
 model:"<p><b>Working diagnosis: Bell's palsy.</b></p><ul><li><b>History:</b> ear ache behind the right ear, then woke with right facial weakness including the forehead; can't close her right eye; altered taste; sensitive hearing; recent cold. Last known well 10:30 pm.</li><li><b>Findings:</b> right facial weakness involving the forehead; limbs, speech, balance and vision normal; no ear rash. Vital signs normal, BGL 5.4.</li></ul><p><b>Less likely:</b> stroke (forehead involved; doctor to confirm), TIA, hypoglycaemia, Ramsay Hunt.</p>",
 checks:["Named Bell's palsy","Checked whether the forehead was affected","Did a full FAST including arms and speech","Checked for an ear rash","Checked BGL","Still treated a new facial droop as needing a doctor"],
-dispo:BELL_DISPO("She's outside the eight-hour window from last known well, so the time-critical stroke pathway doesn't apply. Protect her eye from drying out."),
+dispo:BELL_DISPO("Although more than eight hours may have elapsed since last known well, the wake-up stroke pathway applies if she can arrive at a designated stroke hospital within four hours of waking. Establish the current time and estimated arrival time. Protect her eye from drying out."),
 tip:"Can they wrinkle their forehead? If not, think Bell's palsy, but a doctor still needs to see them."
 });
 
@@ -13582,11 +13588,11 @@ roDone:"Bell's palsy is more common in late pregnancy.",
 model:"<p><b>Working diagnosis: Bell's palsy in pregnancy.</b></p><ul><li><b>History:</b> 34 weeks pregnant; ear ache, then woke with right facial weakness including the forehead. Last known well 10 pm.</li><li><b>Findings:</b> right facial weakness involving the forehead; limbs and speech normal. BP 116/72. Baby moving normally.</li></ul><p><b>Less likely:</b> stroke (doctor to confirm), pre-eclampsia, hypoglycaemia, Ramsay Hunt.</p>",
 checks:["Named Bell's palsy","Checked forehead involvement","Screened for pre-eclampsia","Asked about the baby and her LMC","Checked BGL","Still arranged for a doctor to see her"],
 dispo:{q:"What's the right referral decision?", opts:[
-  ["A new facial droop is FAST positive, so she needs ED assessment. Involve her LMC, as the CPG says for pregnancy",""],
+  ["A new facial droop is FAST positive, so she needs ED assessment. Treat suspected stroke under the appropriate stroke guideline and transport to ED rather than an obstetric unit. Inform the LMC where feasible",""],
   ["Advise her to mention it at her next midwife appointment","A new facial droop needs a doctor today."],
   ["Reassure her it's from the pregnancy","Pregnancy raises the risk of stroke."],
   ["Leave her with eye drops","She needs a doctor."]], a:0,
-  ex:"CPG EAS 12.6: treat a FAST-positive patient as a stroke until proven otherwise. CPG EAS 8.3: involve the LMC for a pregnant patient. She's outside the eight-hour window, so it isn't the time-critical stroke pathway."},
+  ex:"CPG EAS 12.6: treat a FAST-positive patient as a stroke until proven otherwise. CPG EAS 8.3: involve the LMC for a pregnant patient. Consider the wake-up stroke pathway if she can arrive at a designated stroke hospital within four hours of waking."},
 tip:"In pregnancy, think about pre-eclampsia and stroke, and always involve the LMC."
 });
 
@@ -13632,6 +13638,48 @@ CASES.forEach(function(c){ if(FB[c.id]){ c.dxFb=c.dxFb||{}; Object.keys(FB[c.id]
 /* a full bladder described in the abdomen finding also shows in the bladder item */
 CASES.forEach(function(c){ var f=c.ex&&c.ex.f; if(!f) return; var a=f["Gastrointestinal / genitourinary|Abdomen: inspection and palpation"]; var b="Gastrointestinal / genitourinary|Bladder (above the pubic bone)"; if(a && /bladder/i.test(a) && /(distended|full)/i.test(a) && !/not distended/i.test(a) && !f[b]) f[b]=a; });
 CASES.forEach(function(c){ if(A[c.id]){ c.dxAccept=c.dxAccept||{}; Object.keys(A[c.id]).forEach(function(k){ if(!c.dxAccept[k]) c.dxAccept[k]=A[c.id][k]; }); } });
+})();
+
+/* ===== Moderated case banks (December 2026) =====
+   Structured changes from the moderated case banks that don't live in a single text string:
+   primary survey fields, exam findings, extra exam items, postpartum EWS and per-case EWS scores.
+   Text changes were made directly in the case files. Applied after every case file has loaded. */
+(function(){
+var LS="Cardiovascular|Lying and standing BP";
+var M={
+"aaa-trevor":function(c){ c.ps.resp="Looks at you as you enter. Talks in full sentences."; },
+"ana-barry":function(c){ c.ps.avpu="V"; c.ps.resp="He opens his eyes when spoken to and answers slowly."; },
+"aph-tui":function(c){ c.ps.sweep.why="MDT reports vaginal bleeding, so assess it after the primary survey. Bleeding is vaginal; no trauma."; },
+"aph-emma":function(c){ c.ps.sweep.why="MDT reports vaginal bleeding, so assess it after the primary survey. Bleeding is vaginal; no trauma.";
+  c.ex.f[LS]="Do not perform postural BP measurements when antepartum haemorrhage and hypovolaemia are suspected."; },
+"rd-tony":function(c){ c.ps.sweep={need:true, why:"Nothing suggests hidden bleeding so far, but with a GCS of 10 he can't tell you where it hurts and he was found slumped on the floor, so do a quick blood sweep. No obvious injury; check the head as part of disability."}; },
+"myx-eileen":function(c){ c.ex.f[LS]="Postural BP assessment is inappropriate because of hypotension, impaired consciousness and inadequate breathing."; },
+"mis-ana":function(c){ c.ex.f[LS]="Postural BP measurement is inappropriate given suspected haemorrhage and haemodynamic instability."; },
+"pph-lily":function(c){ c.patient.postpartum=true; c.ex.f[LS]="Postural BP measurement is inappropriate given suspected haemorrhage and haemodynamic instability."; },
+"pph-maria":function(c){ c.patient.postpartum=true; },
+"pe2-grace":function(c){ c.patient.postpartum=true; },
+"ecl-holly":function(c){ c.patient.postpartum=true; },
+"ugi-mike":function(c){ c.ex.f[LS]="Postural BP measurement is inappropriate given suspected haemorrhage and haemodynamic instability."; },
+"ugi-craig":function(c){ c.ex.f[LS]="Postural BP measurement is inappropriate given suspected haemorrhage and haemodynamic instability."; },
+"adr-katie":function(c){ c.ex.f[LS]="Do not perform postural BP measurements in a patient with shock. Maintain a safe supine position."; },
+"hyp-nikau":function(c){ c.ex.f[LS]="Postural BP assessment is inappropriate because of existing hypotension and suspected hypovolaemic shock."; },
+"sep-leilani":function(c){ c.ex.f["Integumentary / endocrine|Skin: colour, temperature and moisture"]="Flushed, hot and sweaty centrally; mottled knees, cool peripheries."; },
+/* moderators' paediatric EWS scores, which differ from the app's table for these values */
+"bro-aria":function(c){ c.ewsScore={rr:3}; },
+"bro-nikau":function(c){ c.ewsScore={rr:10}; },
+"crp-tama":function(c){ c.ewsScore={hr:10}; },
+"arr-geoff":function(c){
+  c.ex.keySys=["Respiratory","Cardiovascular","Gastrointestinal / genitourinary","Integumentary / endocrine"];
+  c.ex.extra=[["Integumentary / endocrine","Hydration status","Moist mucous membranes; no clinical signs of dehydration."]];
+  c.ex.f["Gastrointestinal / genitourinary|Abdomen: inspection and palpation"]="Soft and non-tender.";
+  c.ex.f["Integumentary / endocrine|Skin: colour, temperature and moisture"]="Warm, normal colour, no evidence of bleeding or infection.";
+  c.ex.key=c.ex.key.concat(["Integumentary / endocrine|Hydration status","Gastrointestinal / genitourinary|Abdomen: inspection and palpation","Integumentary / endocrine|Skin: colour, temperature and moisture"]);
+  c.ex.note="Assess for underlying causes of AF, including infection, dehydration and haemorrhage."; },
+"pan-lucy":function(c){
+  c.ex.extra=[["Neurological","Hands","Carpal spasm in both hands: wrists and knuckles bent, fingers straight, thumbs drawn into the palm. Tingling in the fingers."]];
+  c.ex.key=c.ex.key.concat(["Neurological|Hands"]); }
+};
+CASES.forEach(function(c){ if(M[c.id]){ if(!c.ex.f) c.ex.f={}; M[c.id](c); } });
 })();
 
 /* ===== Rapid body survey for a lowered GCS (December 2026) =====
@@ -14381,7 +14429,7 @@ RENDER.debrief=function(){
   var sysMiss=S.exam.groups.map(function(g,i){return [g,i];}).filter(function(x){return x[0].key && (st.examFirst||[]).indexOf(x[1])<0;}).map(function(x){return x[0].title;});
   if(sysMiss.length){
     main.appendChild(el("h3",null,"Systems you didn't choose at the start"));
-    main.appendChild(el("p",null,esc(sysMiss.join(", "))+". The chief complaint and your differentials point to "+(sysMiss.length>1?"these systems":"this system")+". Choosing your systems up front is part of a systems-based assessment, not something to add once you've seen the rest."));
+    main.appendChild(el("p",null,esc(sysMiss.join(", "))+". The chief complaint and your differentials point to "+(sysMiss.length>1?"these systems":"this system")+". Choosing your systems up front is part of a systems-based assessment, not something to add once you've seen the rest."+(S.exam.note?" "+S.exam.note:"")));
   }
   if(lowDone.length){
     main.appendChild(el("p",{class:"count"},"Low-yield for this patient: "+esc(lowDone.join(", "))+". Not wrong, but let your differentials choose your assessments."));
