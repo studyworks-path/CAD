@@ -1668,25 +1668,26 @@ function buildCase(c){
       ex:"Most of your diagnosis will come from the history. Next, judge the acuity: it decides whether you take a quick, focused history now and finish the four frames en route, or work through the four frames on scene."};
   }
   if(young && !down){
-    HUI={q:"How do you open the conversation with "+nm+" and "+their+" whānau?", opts:[
+    HUI={q:"How do you introduce yourself to "+nm+" and "+their+" whānau?", opts:[
       ["Introduce yourself and your crewmate to the parent or caregiver and to "+nm+", ask "+their+" name and who everyone is, and keep "+them+" with the person "+they+" trusts while you talk",""],
       ["Take "+nm+" from "+their+" parent so you can examine "+them+" straight away","Separating a small child from their parent upsets them, which makes breathing, heart rate and the whole assessment harder to read."],
       ["Skip the introductions: small children can't follow them anyway","Introductions are for the whānau as much as the child, and a calm, friendly start helps the child settle."]], a:0,
       ex:"With a small child, the history comes from the parent or caregiver, but talk to the child too, at their level. Keeping them calm in a trusted lap makes your findings more reliable. Mihimihi and kaupapa still apply."};
   } else if(down){
-    HUI={q:nm+" can't hold a conversation. How do you open?", opts:[
+    HUI={q:nm+" can't hold a conversation. How do you introduce yourself?", opts:[
       ["Introduce yourself to "+nm+" anyway and tell "+them+" what you're doing, then introduce yourself to the people with "+them+" and get the history from them",""],
       ["Skip the introductions, because "+they+" can't respond","Hearing is often preserved. Talk to "+them+" as you work, and introduce yourself to whānau and bystanders."],
       ["Wait until "+they+" wakes up to take a history","Witnesses and whānau can give you most of the history now."]], a:0,
       ex:"Mihimihi and kaupapa still apply: who you are, and why you're asking. The history comes from whoever saw what happened."};
   } else {
-    HUI={q:"Before you take the history, how do you open the conversation with "+nm+"?", opts:[
+    HUI={q:"How do you introduce yourself to "+nm+"?", opts:[
       ["Introduce yourself and your crewmate, ask "+their+" name and what "+they+"'d like to be called, and explain what you're going to do",""],
       ["Skip the introductions and go straight into your questions, because "+they+"'s unwell","A few seconds of introduction builds trust and gets you a better history."],
       ["Ask whoever called for the history so "+nm+" can rest","If "+they+"'s alert and can speak, "+they+" gives the history. Others can add detail, with permission."]], a:0,
       ex:"Mihimihi and kaupapa: who you are, and why you're asking."};
   }
 
+  steps.resp.hui=HUI; steps.resp.huiLead=ps.avpu==="A"?cap(nm)+" is alert, so introduce yourself now, before you go on to the airway.":cap(their)+" eyes are closed. Introduce yourself as you speak to "+them+" to check "+their+" response.";
   var BLEED="Possible significant bleeding is a potential threat to life, even before the vital signs change: that looks status two.";
   var NEURO="A sudden neurological problem like this is a potential threat to life and may be time-critical: treat it as looks status two.";
   var ACU_DX={
@@ -14554,7 +14555,7 @@ RENDER.primary=function(){
             area.innerHTML="";
             var after=function(res){ if(stp.qNote||res) note("Primary survey",stp.qNote?stp.qNote[0]:"GCS",stp.qNote?stp.qNote[1]:res); nextBtn(area,"Carry on",ask); };
             if(stp.gcs) gcsTask(area,stp.gcs,"gcs_"+k,after);
-            else mcq(area,stp.q,"ps_"+k,function(){after();});
+            else mcq(area,stp.q,"ps_"+k,function(){ if(!stp.hui){ after(); return; } var hb=el("div"); area.appendChild(hb); hb.appendChild(el("p",{style:"margin:18px 0 8px"},"<b>"+esc(stp.huiLead)+"</b>")); mcq(hb,stp.hui,"hui",function(){ note("Primary survey","Introduction",stp.hui.opts[stp.hui.a][0]); after(); }); });
           } else ask();
         } else {
           wrongs++; b.classList.add("wrong"); b.disabled=true;
@@ -14578,7 +14579,7 @@ RENDER.pathway=function(){
   });
 };
 function openTalk(){
-  acuityThen(main,function(){ main.appendChild(el("h3",null,"Opening the conversation")); mcq(main,S.hui,"hui",function(){ startHistory(main); }); });
+  acuityThen(main,function(){ startHistory(main); });
 }
 /* Acuity (CPG EAS 1.10): high acuity, or any patient who had a rapid body survey, takes the quick-history route */
 function acuityThen(box, fn){
@@ -14665,8 +14666,7 @@ RENDER.rbs=function(){
   });
 };
 function openTalkIn(box){
-  acuityThen(box,function(){ box.appendChild(el("h3",null,"Opening the conversation"));
-  mcq(box,S.hui,"hui",function(){ startHistory(box); }); });
+  acuityThen(box,function(){ startHistory(box); });
 }
 
 function frame(fid, nextStage, nextLabel){
