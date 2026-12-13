@@ -72,6 +72,7 @@ h3{font-family:var(--sans);font-size:17px;margin:22px 0 8px}
 .ask.asked{border-color:var(--cyan);background:var(--cyan-100);cursor:default}
 .ask .ans{display:block;font-family:var(--serif);font-size:16px;margin-top:6px;color:var(--ink)}
 .count{font-family:var(--sans);font-size:13px;color:var(--grey-500);margin:8px 0}
+.uncover{display:block;margin:0 0 10px auto;font-size:14px}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
 .vbtn{text-align:left;background:#fff;border:1.5px solid var(--grey-200);border-radius:8px;padding:10px 12px;font-family:var(--sans);font-size:14px;color:var(--ink);min-height:62px}
 .vbtn:hover:not(.asked){border-color:var(--cyan)}
@@ -14525,6 +14526,16 @@ RENDER.primary=function(){
     }
     var want=S.primary.order[done.length];
     var c=el("div",{class:"card"}); area.appendChild(c);
+    var ua=el("button",{class:"btn-ghost uncover"},"Uncover all"); c.appendChild(ua);
+    ua.onclick=function(){
+      S.primary.order.forEach(function(k){
+        if(done.indexOf(k)>=0) return; done.push(k);
+        var stp=S.primary.steps[k];
+        log.appendChild(el("div",{class:"finding"},'<span class="lab">'+esc(stp.label)+'</span>'+esc(stp.find)));
+        note("Primary survey",stp.label,stp.find);
+      });
+      st.primaryUncovered=true; ask();
+    };
     c.appendChild(el("div",{class:"q"},done.length?"What do you assess next?":"What do you assess first?"));
     var opts=el("div",{class:"seq-opts"}); c.appendChild(opts);
     var fb=el("div"); c.appendChild(fb);
@@ -14723,13 +14734,14 @@ RENDER.vitals=function(inline){
   else { main.appendChild(el("div",{class:"kicker"},"Frame 1: objective assessment")); main.appendChild(el("h2",null,"Vital signs")); }
   main.appendChild(el("p",null,esc(V.intro)));
   var g=el("div",{class:"vgrid"}); main.appendChild(g);
+  var ra=el("button",{class:"btn-ghost uncover"},"Uncover all"); main.appendChild(ra);
   var hint=el("p",{class:"count"},"The interpretation questions open once you've recorded the full set."); main.appendChild(hint);
   var after=el("div"); main.appendChild(after);
   var need=V.items.filter(function(x){return x.key;}).length;
   function check(){
     var got=V.items.filter(function(x,i){return x.key && st.vitals[i];}).length;
     if(got===need && !after.dataset.shown){
-      after.dataset.shown="1"; hint.remove();
+      after.dataset.shown="1"; hint.remove(); ra.remove();
       var ews=function(){
         after.appendChild(el("h3",null,"Early Warning Score"));
         var tb=el("div",null,PAED_TABLES[V.ewsTable]||(V.ewsTable==="maternity"?MAT_TABLE:EWS_TABLE)); after.appendChild(tb);
@@ -14738,11 +14750,13 @@ RENDER.vitals=function(inline){
       var ecgCore=function(){
         if(!V.ecg){ ews(); return; }
         after.appendChild(el("h3",null,"The 12-lead"));
-        mcq(after,V.ecg,"ecgq",function(){
-          if(V.ecgReview){ var r=el("div",{class:"card"},'<div class="q">Clinical Desk review</div><p>'+esc(V.ecgReview)+'</p>'); after.appendChild(r);
-          note("Vital signs","12-lead review",V.ecgReview); }
-          ews();
-        });
+        var why=V.ecgReview?"":V.ecg.opts[1][1].replace(/^Not here\.\s*/,""), rule=V.ecg.ex.split(". A transmitted")[0]+".";
+        var r=el("div",{class:"card"},'<div class="q">'+(V.ecgReview?"Transmitted and discussed with the Clinical Desk":"Recorded, not transmitted")+'</div>'+
+          (V.ecgReview?'<p><b>Clinical Desk review:</b> '+esc(V.ecgReview)+'</p>':'<p>'+esc(why)+'</p>')+
+          '<p class="small">'+esc(rule)+'</p>');
+        after.appendChild(r);
+        note("Vital signs","12-lead",V.ecgReview?"Transmitted, Clinical Desk: "+V.ecgReview:"Recorded, not transmitted");
+        var cb=nextBtn(after,"Carry on",function(){ cb.remove(); ews(); });
       };
       var ecgStep=function(){
         if(!V.strip){ ecgCore(); return; }
@@ -14770,6 +14784,7 @@ RENDER.vitals=function(inline){
     };
     g.appendChild(b);
   });
+  ra.onclick=function(){ Array.prototype.slice.call(g.querySelectorAll(".vbtn")).forEach(function(b){ if(!b.classList.contains("asked")) b.click(); }); };
   check();
 };
 
@@ -14977,7 +14992,7 @@ RENDER.debrief=function(){
   var ticks=st.checks.filter(Boolean).length;
   var stat=el("div",{class:"stat"});
   stat.innerHTML='<div><div class="n">'+mcqRight+'/'+mcqKeys.length+'</div><div class="l">Decisions right first time</div></div>'+
-    '<div><div class="n">'+st.scores.primaryOrder+'</div><div class="l">Primary survey steps in order first time</div></div>'+
+    '<div><div class="n">'+st.scores.primaryOrder+'</div><div class="l">Primary survey steps in order first time'+(st.primaryUncovered?' (before Uncover all)':'')+'</div></div>'+
     '<div><div class="n">'+kAsked+'/'+kTot+'</div><div class="l">Key history questions asked</div></div>'+
     '<div><div class="n">'+(exKeys.length-exMissed.length)+'/'+exKeys.length+'</div><div class="l">Key assessments done</div></div>'+
     '<div><div class="n">'+st.dxTries+'</div><div class="l">Choices to reach the diagnosis</div></div>'+
