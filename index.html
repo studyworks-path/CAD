@@ -1656,16 +1656,16 @@ function buildCase(c){
     RBS={intro:"Head to toe, quickly. Look, ask and feel each region for injuries that need attention now. Tap each region.", items:RD.map(function(d){return {label:d[0], f:(R.f&&R.f[d[0]])||d[1], custom:!!(R.f&&R.f[d[0]]), key:(R.key||[]).indexOf(d[0])>=0};}), q:R.q||null, why:why, lead:R.lead||null};
     PATH={q:"Primary survey done. What's next?", opts:[
       ["A rapid body survey: "+why,""],
-      ["A focused assessment using the four frames"+(down?", getting the history from the people with "+them:", because "+they+" can talk to you"), R.whyNot||"A high mechanism of injury or a lowered GCS means there could be injuries "+they+" can't tell you about. Survey head to toe first, then take the history."],
+      ["A focused assessment"+(down?", getting the history from the people with "+them:", because "+they+" can talk to you"), R.whyNot||"A high mechanism of injury or a lowered GCS means there could be injuries "+they+" can't tell you about. Survey head to toe first, then take the history."],
       ["Neither. Load "+them+" and assess on the way","Even time-critical patients get a rapid body survey; it takes a minute and finds injuries that change your priorities."]], a:0,
       ex:"After the primary survey, do a rapid body survey if there's a high mechanism of injury or a lowered GCS. After it, take a quick, focused history while vital signs are taken, then do a focused assessment."};
   } else {
     rbsNo=c.minorMoi ? cap(c.minorMoi)+"." : cap(their)+" GCS is 15 and there's no high mechanism of injury.";
     PATH={q:"Primary survey done. What's next?", opts:[
       ["A rapid body survey, because "+they+" looks unwell", c.minorMoi?"A rapid body survey is for a high mechanism of injury or a lowered GCS. "+cap(c.minorMoi)+".":"A rapid body survey is for a high mechanism of injury or a lowered GCS. "+cap(their)+" GCS is 15 and there's no mechanism of injury. Looking unwell doesn't change that."],
-      [c.minorMoi ? "A focused assessment using the four frames: "+c.minorMoi : (young ? "A focused assessment using the four frames: "+their+" GCS is 15, there's no mechanism of injury, and "+their+" whānau can give you the history while you watch and examine "+them : "A focused assessment using the four frames: "+their+" GCS is 15, there's no high mechanism of injury, and "+they+" can give you a history"),""],
+      [c.minorMoi ? "A focused assessment: "+c.minorMoi : (young ? "A focused assessment: "+their+" GCS is 15, there's no mechanism of injury, and "+their+" whānau can give you the history while you watch and examine "+them : "A focused assessment: "+their+" GCS is 15, there's no high mechanism of injury, and "+they+" can give you a history"),""],
       ["Neither. Load "+them+" and assess on the way","Nothing in the primary survey needs immediate intervention. Assess efficiently, but the assessment still needs doing."]], a:1,
-      ex:"Most of your diagnosis will come from the history. Next, judge the acuity: it decides how you take it."};
+      ex:"Most of your diagnosis will come from the history. Next, judge the acuity: it decides whether you take a quick, focused history now and finish the four frames en route, or work through the four frames on scene."};
   }
   if(young && !down){
     HUI={q:"How do you open the conversation with "+nm+" and "+their+" whānau?", opts:[
@@ -1720,7 +1720,7 @@ function buildCase(c){
   if(they==="they") acWhy=acWhy.replace(/they don't/g,"they don't"); else acWhy=acWhy.replace(/ don't look/g," doesn't look");
   var acHi=acS<=2, acRoute=(acHi||RBS)?"high":"low";
   var acRouteTxt=acRoute==="high"
-    ? ((acHi?"High acuity":"After a rapid body survey")+": get a quick, focused history (SAMPLE, OPQRST, SOCATE) while your crewmate takes vital signs, do a focused physical assessment, then fill in the gaps in the four frames en route.")
+    ? ((acHi?"High acuity":"After a rapid body survey")+": do a quick, focused subjective assessment (SAMPLE, OPQRST, SOCATE) while your crewmate takes vital signs. Use it to decide which systems to assess and reach a working diagnosis, so treatment can start. Then finish the four frames en route.")
     : "Low acuity (looks status three or four): work through the modified four frames. Frame 1 is the history of the chief complaint, then vital signs and your physical assessment; then frames 2 to 4.";
   var ACU={q:"What's "+their+" acuity?", fixed:true, opts:[
       ["High acuity: looks status one or two", acHi?"":"Look again. "+acWhy],
@@ -14569,7 +14569,7 @@ RENDER.primary=function(){
 
 RENDER.pathway=function(){
   main.appendChild(el("div",{class:"kicker"},"Choose your approach"));
-  main.appendChild(el("h2",null,"Rapid body survey, or straight to the four frames?"));
+  main.appendChild(el("h2",null,"Rapid body survey, or a focused assessment?"));
   posterLinks(main,["assessment-flow","rapid-body-survey"]);
   mcq(main,S.pathway,"pathway",function(){
     note("Approach","Chosen",S.pathway.opts[S.pathway.a][0].split(":")[0]);
@@ -14618,7 +14618,7 @@ function questionBank(container, refs, countLabel){
 RENDER.hq=function(){
   main.appendChild(el("div",{class:"kicker"},"High acuity"));
   main.appendChild(el("h2",null,"Quick history and vital signs"));
-  main.appendChild(el("p",null,"Prioritise the questions that find the system to assess: SAMPLE, OPQRST for any pain and SOCATE for other symptoms. Your crewmate takes vital signs at the same time. You'll fill in the rest of the four frames en route."));
+  main.appendChild(el("p",null,"A quick, focused subjective assessment: prioritise the questions that tell you which systems to assess, using SAMPLE, OPQRST for any pain and SOCATE for other symptoms. Your crewmate takes vital signs at the same time. Once you have a working diagnosis and treatment can start, you'll finish the four frames en route."));
   posterLinks(main,["sample","opqrst","socate","assessment-flow"]);
   var refs=S.frames.f1.items.map(function(it,i){return {fid:"f1",i:i};});
   ["Allergies","Medicines","Taken as prescribed","Medical history"].forEach(function(nm){ S.frames.f2.items.forEach(function(it,i){ if(it.n===nm) refs.push({fid:"f2",i:i,g:"SAMPLE: allergies, medicines and medical history",gs:"A, M and P"}); }); });
@@ -14628,7 +14628,7 @@ RENDER.hq=function(){
 };
 RENDER.gaps=function(){
   main.appendChild(el("div",{class:"kicker"},"En route"));
-  main.appendChild(el("h2",null,"Fill in the gaps in the four frames"));
+  main.appendChild(el("h2",null,"Finish the four frames"));
   main.appendChild(el("p",null,"Now complete the history: anything from frames 2 to 4 you haven't asked yet. What you asked earlier is already filled in."));
   posterLinks(main,["modified-4-frames"]);
   var refs=[];
