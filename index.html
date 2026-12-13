@@ -14750,13 +14750,11 @@ RENDER.vitals=function(inline){
       var ecgCore=function(){
         if(!V.ecg){ ews(); return; }
         after.appendChild(el("h3",null,"The 12-lead"));
-        var why=V.ecgReview?"":V.ecg.opts[1][1].replace(/^Not here\.\s*/,""), rule=V.ecg.ex.split(". A transmitted")[0]+".";
-        var r=el("div",{class:"card"},'<div class="q">'+(V.ecgReview?"Transmitted and discussed with the Clinical Desk":"Recorded, not transmitted")+'</div>'+
-          (V.ecgReview?'<p><b>Clinical Desk review:</b> '+esc(V.ecgReview)+'</p>':'<p>'+esc(why)+'</p>')+
-          '<p class="small">'+esc(rule)+'</p>');
-        after.appendChild(r);
-        note("Vital signs","12-lead",V.ecgReview?"Transmitted, Clinical Desk: "+V.ecgReview:"Recorded, not transmitted");
-        var cb=nextBtn(after,"Carry on",function(){ cb.remove(); ews(); });
+        var res=V.ecgReview?V.ecgReview.replace(/^On the call, the Clinical Desk clinician says: /,"").replace(/^they confirm an? /,"").replace(/ and activate the STEMI pathway/,""):((V.items.filter(function(x){return x.label==="12-lead ECG";})[0]||{v:""}).v.replace(/^Printout reads: /,""));
+        res=res.charAt(0).toUpperCase()+res.slice(1);
+        after.appendChild(el("div",{class:"card"},'<p style="margin:0">'+esc(res)+'</p>'));
+        note("Vital signs","12-lead",res);
+        ews();
       };
       var ecgStep=function(){
         if(!V.strip){ ecgCore(); return; }
