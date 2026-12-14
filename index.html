@@ -1511,8 +1511,8 @@ function buildCase(c){
   } else {
     A("hr","Heart rate "+v.hr, v.hr<60||v.hr>100, v.hr>100?"Tachycardic, above the 60–100 range.":(v.hr<60?"Bradycardic, below the 60–100 range.":"Within the 60–100 range."));
     A("rr","Respiratory rate "+v.rr, v.rr<12||v.rr>20, v.rr>20?"Tachypnoeic, above the 12–20 range.":(v.rr<12?"Below the 12–20 range.":"Within the 12–20 range."));
-  var bpHi=v.sbp>=140||v.dbp>=90, bpLo=v.sbp<100;
-    A("bp","Blood pressure "+v.sbp+"/"+v.dbp, bpHi||bpLo, bpHi?"High: a systolic of 140 or more, or a diastolic of 90 or more.":(bpLo?"Low: a systolic under 100. Compare with what's normal for "+them+".":"Within normal limits."));
+  var bpMat=!!(P.pregnant||P.postpartum), bpCut=bpMat?100:110, bpHi=v.sbp>=140||v.dbp>=90, bpLo=v.sbp<bpCut;
+    A("bp","Blood pressure "+v.sbp+"/"+v.dbp, bpHi||bpLo, bpHi?"High: a systolic of 140 or more, or a diastolic of 90 or more.":(bpLo?"Low: a systolic under "+bpCut+(bpMat?" (maternity EWS)":", which scores on the adult EWS")+". Compare with what's normal for "+them+".":"Within normal limits."));
   }
   var SPN=(paed||!!(P.pregnant||P.postpartum))?95:96, SPW=paed?"paediatric":((P.pregnant||P.postpartum)?"maternity":"adult");
   A("spo2","SpO₂ "+v.spo2+"%"+(v.o2?" on oxygen":" on room air"), v.spo2<SPN, (v.spo2<92?"Low: under 92%, the CPG threshold for giving oxygen.":(v.spo2<SPN?"Low. The "+SPW+" EWS treats "+SPN+"% or above as normal and scores this {S}."+(SPW==="adult"?" It doesn't trigger oxygen under the CPG, but it isn't normal.":""):"Normal."))+(v.spo2Note?" "+v.spo2Note:""));
@@ -3770,7 +3770,7 @@ f2:{pmh:"Peanut allergy. Mild asthma.", meds:"Salbutamol as needed. Adrenaline a
 f3:{living:"Lives alone. Lawyer.", smoke:"No.", alcohol:"One glass of wine tonight.", activity:"Active.", family:"Nothing relevant."},
 f4:{ideas:"\"It's my peanut allergy.\"", concerns:"\"My throat's closing.\"", expectations:"\"Help.\""},
 v:{hr:118, hrq:"regular", rr:22, sbp:104, dbp:64, spo2:96, temp:36.9, bgl:6.2, pain:5},
-vEx:"Tachycardia and tachypnoea. The BP is still holding, but she has airway and gut involvement.",
+vEx:"Tachycardia, tachypnoea and a low BP, with airway and gut involvement.",
 ex:{keySys:["Respiratory","Integumentary / endocrine"], f:{"Respiratory|Auscultation":"Mild expiratory wheeze on both sides.","Integumentary / endocrine|Skin: rash, hives or swelling":"Widespread hives. Lips swollen. Hoarse voice."}, key:ALG_KEY},
 dxFb:Object.assign({"Gastroenteritis":"Vomiting minutes after a known allergen, with hives and a hoarse voice, isn't gastroenteritis."},ANA_DX_FB),
 ro:[["Minor allergy confined to skin","Hoarse voice, throat tightness and vomiting"],["Gastroenteritis","Started 15 minutes after peanut, with hives"],["Asthma exacerbation","Hoarse voice, hives and vomiting with a known allergen"],["Panic attack","Hives, lip swelling and wheeze"]],
@@ -6955,7 +6955,7 @@ f2:{pmh:"Nil.", meds:"Contraceptive pill.", compliance:"Yes.", allergies:"None."
 f3:{living:"Student.", smoke:"No.", alcohol:"Weekends.", activity:"Active.", family:"Nothing relevant."},
 f4:{ideas:"Friend: \"Spiked?\"", concerns:"\"Is she going to be OK?\"", expectations:"\"Help her.\""},
 v:{hr:96, hrq:"regular", rr:14, sbp:108, dbp:66, spo2:96, temp:36.0, bgl:5.2, pain:null, painText:"Unable to answer"},
-vEx:"Vital signs acceptable. GCS 10. BGL normal.",
+vEx:"BP a little low. GCS 10. BGL normal.",
 ex:{keySys:["Neurological","Integumentary / endocrine"], f:{"Neurological|Head and scalp":"No injury.","Neurological|Eyes and vision":"Pupils equal, mid-size, reactive."}, key:TOX_KEY},
 dxFb:Object.assign({"Hypoglycaemia":"BGL 5.2. Alcohol can cause hypoglycaemia, so you were right to check."},TOX_FB_COMMON),
 ro:[["Head injury","No injury, pupils equal"],["Hypoglycaemia","BGL 5.2"],["Opioids","Pupils mid-size, RR 14"],["Spiking","Friends watched her; poured her own drinks (still hand over the concern)"]],
@@ -10941,7 +10941,7 @@ f2:{pmh:"High blood pressure, osteoarthritis, mild heart failure.", meds:"Cilaza
 f3:{living:"Rest home, for three years. Widowed. Her son visits weekly.", smoke:"Never.", alcohol:"A sherry at Christmas.", activity:"Walks with a frame.", family:"Nothing relevant.", key:["living","activity"]},
 f4:{ideas:"Carer: \"Another UTI, we think.\"", concerns:"Dorothy: \"Where's my son?\"", expectations:"Carer: \"For her to be checked and treated.\""},
 v:{hr:104, hrq:"regular", rr:26, sbp:104, dbp:60, spo2:91, temp:35.8, bgl:7.1, ecgPrint:"Sinus tachycardia, rate 104. Otherwise normal ECG.", pain:null, crt:"2 seconds",
-  abn:{bp:[true,"104/60 is within the normal range on paper, but it's well below her usual of about 150/80."]}},
+  abn:{bp:[true,"Low: a systolic under 110 scores on the adult EWS, and 104/60 is well below her usual of about 150/80."]}},
 vEx:"Compare her BP with her usual. A low temperature in an older person can be a sign of sepsis.",
 ex:{keySys:["Respiratory","Cardiovascular","Gastrointestinal / genitourinary","Integumentary / endocrine"],
   f:{"Respiratory|Inspection of the chest":"Fast breathing. No obvious distress.",
