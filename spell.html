@@ -970,7 +970,11 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 .card-head .say-btn { margin-right: auto; }
 .meet .say-btn { justify-self: center; }
 .after-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
-.parts { margin: 0; font-weight: 700; color: var(--haem); letter-spacing: 0.04em; word-spacing: 0.1em; }
+.parts { margin: 0; font-weight: 400; color: var(--ink, #1d1b24); font-size: 1.15rem; letter-spacing: 0.01em; }
+.parts b { font-weight: 800; }
+.parts .pdot { color: var(--muted, #6b6878); padding: 0 1px; }
+.parts .pgap { display: inline-block; width: 0.55em; }
+.parts .psl { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted, #6b6878); letter-spacing: 0; margin-bottom: 2px; }
 .fc-parts { display: block; margin-top: 8px; font-size: 0.95rem; }
 /* ---- Dyslexia-friendly reading ---- */
 
@@ -1497,6 +1501,10 @@ body.no-aloud .say-btn { display: none !important; }
       <p>Bronze: half a presenting complaint learned. Silver: all of it learned. Gold: every term test-ready. Your level grows from Dxbaby all the way to Dxphreak.</p>
     </div>
     <div class="sheet-sec">
+      <p class="label">Sounds like</p>
+      <p>Each term shows how it sounds, split into the syllables you say. The <b>bold</b> syllable is the one you stress. ai as in eye, ay as in day, ee as in see, oh as in go, aw as in law, ow as in cow, oo as in food, uh as in the a of about, zh as in the s of vision, ng as in sing.</p>
+    </div>
+    <div class="sheet-sec">
       <p class="label">Easier reading</p>
       <p>In Settings you can turn on <b>dyslexia-friendly reading</b>, and choose your own font, background colour and text size. Tap <b>Listen</b> to hear a description, or <b>Hear it</b> to hear a term. You can also group the dashes by word part, see what the parts mean, and add extra time.</p>
     </div>
@@ -1700,6 +1708,13 @@ function applyDys() {
   b.classList.toggle("opt-lower", !!readSet.lower);
   b.classList.toggle("opt-group", !!readSet.group);
   b.classList.toggle("no-aloud", !readSet.aloud);
+}
+const PRON = {"Appendicitis": "uh·pen·di·*sai·tuhs", "Biliary colic": "*bil·ee·uh·ree *kol·ik", "Bowel obstruction": "*bow·uhl uhb·*struhk·shuhn", "Cholecystitis": "koh·luh·si·*stai·tuhs", "Crohn's disease": "*krohnz di·*zeez", "Diverticulitis": "dai·vuh·ti·kyoo·*lai·tuhs", "Ectopic pregnancy": "ek·*top·ik *preg·nuhn·see", "Mesenteric ischaemia": "mez·en·*ter·ik i·*skee·mee·uh", "Abdominal aortic aneurysm": "ab·*dom·i·nuhl ay·*aw·tik *an·yuh·ri·zuhm", "Ovarian cyst": "oh·*vair·ee·uhn *sist", "Pancreatitis": "pang·kree·uh·*tai·tuhs", "Peptic ulcer disease": "*pep·tik *uhl·suh di·*zeez", "Peritonitis": "pe·ri·tuh·*nai·tuhs", "Renal colic": "*ree·nuhl *kol·ik", "Anaphylaxis": "an·uh·fi·*lak·sis", "Allergic reaction": "uh·*ler·jik ree·*ak·shuhn", "Encephalitis": "en·sef·uh·*lai·tuhs", "Myxedema coma": "mik·suh·*dee·muh *koh·muh", "Chronic pain": "*kron·ik *payn", "Cauda equina syndrome": "*kaw·duh ek·*wai·nuh *sin·drohm", "Herniated disc": "*her·nee·ay·tid *disk", "Spinal epidural abscess": "*spai·nuhl ep·i·*dyoo·ruhl *ab·ses", "Vertebral fracture": "*ver·ti·bruhl *frak·chuh", "Antepartum haemorrhage": "an·tee·*pah·tuhm *hem·uh·rij", "Epistaxis": "ep·i·*stak·sis", "Lower gastrointestinal bleed": "*loh·uh gas·troh·in·*tes·ti·nuhl *bleed", "Miscarriage": "mis·*kar·ij", "Postpartum haemorrhage": "pohst·*pah·tuhm *hem·uh·rij", "Upper gastrointestinal bleed": "*up·uh gas·troh·in·*tes·ti·nuhl *bleed", "Burns": "*bernz", "Cellulitis": "sel·yuh·*lai·tuhs", "Meningococcal septicaemia": "muh·ning·goh·*kok·uhl sep·ti·*see·mee·uh", "Varicella": "var·i·*sel·uh", "Acute coronary syndrome": "uh·*kyoot *kor·uh·nuh·ree *sin·drohm", "Aortic dissection": "ay·*aw·tik dai·*sek·shuhn", "Musculoskeletal chest pain": "muhs·kyuh·loh·*skel·i·tuhl *chest *payn", "Gastro-oesophageal reflux disease": "gas·troh·ee·sof·uh·*jee·uhl *ree·fluhks di·*zeez", "Myocarditis": "mai·oh·kah·*dai·tuhs", "Pericarditis": "pe·ri·kah·*dai·tuhs", "Pleurisy": "*ploo·ruh·see", "Stable angina": "*stay·buhl an·*jai·nuh", "Diabetic ketoacidosis": "dai·uh·*bet·ik kee·toh·a·si·*doh·sis", "Gestational diabetes": "jes·*tay·shuh·nuhl dai·uh·*bee·teez", "Hyperglycaemia": "hai·puh·glai·*see·mee·uh", "Hyperosmolar hyperglycaemic state": "hai·puh·roz·*moh·luh hai·puh·glai·*see·mik *stayt", "Hypoglycaemia": "hai·poh·glai·*see·mee·uh", "Peripheral vertigo": "puh·*rif·uh·ruhl *ver·ti·goh", "Carbon monoxide poisoning": "*kah·buhn muh·*nok·said *poy·zuh·ning", "Hyperthermia": "hai·puh·*ther·mee·uh", "Hypothermia": "hai·poh·*ther·mee·uh", "Intoxication": "in·tok·si·*kay·shuhn", "Overdose": "*oh·vuh·dohs", "Serotonin syndrome": "ser·uh·*toh·nin *sin·drohm", "Addison's disease": "*ad·i·suhnz di·*zeez", "Cushing's syndrome": "*kush·ingz *sin·drohm", "Dehydration": "dee·hai·*dray·shuhn", "Hyperkalaemia": "hai·puh·kuh·*lee·mee·uh", "Hypothyroidism": "hai·poh·*thai·roy·di·zuhm", "Sepsis": "*sep·sis", "Upper respiratory tract infection": "*up·uh ruh·*spir·uh·tree *trakt in·*fek·shuhn", "Epidural haematoma": "ep·i·*dyoo·ruhl hee·muh·*toh·muh", "Spinal cord injury": "*spai·nuhl *kawd *in·juh·ree", "Subdural haematoma": "suhb·*dyoo·ruhl hee·muh·*toh·muh", "Traumatic brain injury": "traw·*mat·ik *brayn *in·juh·ree", "Autonomic dysreflexia": "aw·tuh·*nom·ik dis·ri·*flek·see·uh", "Cluster headache": "*kluhs·tuh *hed·ayk", "Intracranial haemorrhage": "in·truh·*kray·nee·uhl *hem·uh·rij", "Meningitis": "men·in·*jai·tuhs", "Migraine": "*mee·grayn", "Subarachnoid haemorrhage": "suhb·uh·*rak·noyd *hem·uh·rij", "Temporal arteritis": "*tem·puh·ruhl ah·tuh·*rai·tuhs", "Tension headache": "*ten·shuhn *hed·ayk", "Compartment syndrome": "kuhm·*paht·muhnt *sin·drohm", "Deep vein thrombosis": "*deep *vayn throm·*boh·sis", "Fracture / dislocation": "*frak·chuh / dis·loh·*kay·shuhn", "Neck of femur fracture": "*nek uhv *fee·muh *frak·chuh", "Osteoarthritis": "os·tee·oh·ah·*thrai·tuhs", "Pelvic fracture": "*pel·vik *frak·chuh", "Septic arthritis": "*sep·tik ah·*thrai·tuhs", "Crush syndrome": "*kruhsh *sin·drohm", "Neurogenic shock": "nyoo·roh·*jen·ik *shok", "Hyperventilation": "hai·puh·ven·ti·*lay·shuhn", "Cannabinoid hyperemesis syndrome": "kuh·*nab·i·noyd hai·puh·*rem·uh·sis *sin·drohm", "Gastroenteritis": "gas·troh·en·tuh·*rai·tuhs", "Ulcerative colitis": "*uhl·suh·ruh·tiv kuh·*lai·tuhs", "Arrhythmia": "uh·*rith·mee·uh", "Hyperthyroidism": "hai·puh·*thai·roy·di·zuhm", "Pre-eclampsia": "pree·i·*klamp·see·uh", "Eclampsia": "i·*klamp·see·uh", "Epilepsy": "*ep·i·lep·see", "Febrile convulsion": "*fee·brail kuhn·*vuhl·shuhn", "Focal seizure": "*foh·kuhl *see·zhuh", "Status epilepticus": "*stay·tuhs ep·i·*lep·ti·kuhs", "Seizure": "*see·zhuh", "Asthma exacerbation": "*as·muh ig·zas·uh·*bay·shuhn", "Bronchiectasis": "brong·kee·*ek·tuh·sis", "Bronchiolitis": "brong·kee·oh·*lai·tuhs", "Cardiac tamponade": "*kah·dee·ak tam·puh·*nahd", "Cardiogenic pulmonary oedema": "kah·dee·oh·*jen·ik *puhl·muh·nuh·ree i·*dee·muh", "Chronic obstructive pulmonary disease": "*kron·ik uhb·*struhk·tiv *puhl·muh·nuh·ree di·*zeez", "Cor pulmonale": "*kaw puhl·muh·*nah·lee", "Croup": "*kroop", "Foreign body airway obstruction": "*for·uhn *bod·ee *air·way uhb·*struhk·shuhn", "Haemothorax": "hee·muh·*thaw·raks", "Heart failure": "*haht *fay·lyuh", "Pericardial effusion": "pe·ri·*kah·dee·uhl i·*fyoo·zhuhn", "Pleural effusion": "*ploo·ruhl i·*fyoo·zhuhn", "Pneumonia": "nyoo·*moh·nee·uh", "Pneumothorax": "nyoo·muh·*thaw·raks", "Pulmonary embolism": "*puhl·muh·nuh·ree *em·buh·li·zuhm", "Tension pneumothorax": "*ten·shuhn nyoo·muh·*thaw·raks", "Epiglottitis": "ep·i·glo·*tai·tuhs", "Cardiogenic shock": "kah·dee·oh·*jen·ik *shok", "Convulsive syncope": "kuhn·*vuhl·siv *sing·kuh·pee", "Hypovolaemic shock": "hai·poh·vuh·*lee·mik *shok", "Internal haemorrhage": "in·*ter·nuhl *hem·uh·rij", "Vasovagal syncope": "vay·zoh·*vay·guhl *sing·kuh·pee", "Acute urinary retention": "uh·*kyoot *yoo·ri·nuh·ree ri·*ten·shuhn", "Neurogenic diabetes insipidus": "nyoo·roh·*jen·ik dai·uh·*bee·teez in·*sip·i·duhs", "Pyelonephritis": "pai·uh·loh·nuh·*frai·tuhs", "Testicular torsion": "tes·*tik·yuh·luh *taw·shuhn", "Urinary tract infection": "*yoo·ri·nuh·ree *trakt in·*fek·shuhn", "Bell's palsy": "*belz *pawl·zee", "Haemorrhagic stroke": "hem·uh·*raj·ik *strohk", "Ischaemic stroke": "i·*skee·mik *strohk", "Transient ischaemic attack": "*tran·zee·uhnt i·*skee·mik uh·*tak"};
+function pronHtml(term) {
+  const p = PRON[term];
+  if (!p) return "";
+  const e = t => t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  return p.split(" ").map(w => w.split("·").map(sy => sy.startsWith("*") ? "<b>" + e(sy.slice(1)) + "</b>" : e(sy)).join('<span class="pdot">·</span>')).join('<span class="pgap"> </span>');
 }
 function partsOf(term) {
   const c = CHUNKS[term];
@@ -3078,7 +3093,7 @@ function sizeSlots() {
 function showTerm() {
   const item = ALL[order[pos]];
   setDesc(els.definition, item.d);
-  els.lecTag.textContent = currentSet && currentSet.kind === "lec" ? "" : lecName(item.lec) + " · " + item.topic;
+  els.lecTag.textContent = currentSet && currentSet.kind === "lec" ? "" : item.topic;
   els.slots.innerHTML = "";
   els.answerNote.hidden = true;
   const inputs = [], answer = [];
@@ -3185,8 +3200,8 @@ function showMeet() {
   els.meta.hidden = true;
   els.okb.hidden = true;
   els.meetTerm.textContent = cur.item.a;
-  const mp = partsOf(cur.item.s);
-  els.meetParts.textContent = mp;
+  const mp = pronHtml(cur.item.s);
+  els.meetParts.innerHTML = mp ? '<span class="psl">Sounds like</span> ' + mp : "";
   els.meetParts.hidden = !mp;
   const mm = readSet.mean ? meansOf(cur.item.s) : "";
   els.meetMeans.textContent = mm;
@@ -3495,8 +3510,8 @@ function reveal() {
 
 function finish(status) {
   cur.done = true;
-  const ap = dysOn() ? partsOf(cur.item.s) : "";
-  els.partsNote.textContent = ap ? "Parts:  " + ap : "";
+  const ap = pronHtml(cur.item.s);
+  els.partsNote.innerHTML = ap ? '<span class="psl">Sounds like</span> ' + ap : "";
   els.partsNote.hidden = !ap;
   const am = readSet.mean ? meansOf(cur.item.s) : "";
   els.meansNote.textContent = am;
@@ -4069,7 +4084,7 @@ function ksShow() {
     ks.lastT = performance.now();
   }
   setDesc(ksEl("ksDesc"), item.d);
-  ksEl("ksLec").textContent = lecName(item.lec) + " · " + item.topic;
+  ksEl("ksLec").textContent = item.topic;
   ksEl("ksFeedback").textContent = ""; ksEl("ksFeedback").className = "feedback";
   ksEl("ksNote").hidden = true;
   ksEl("ksNext").hidden = true;
@@ -4518,9 +4533,9 @@ function fcNext() {
   fcEls.front.className = "fc-text" + (termFirst ? " term" : "");
   if (termFirst) setDesc(fcEls.back, item.d); else fcEls.back.textContent = item.a;
   fcEls.back.className = "fc-text" + (termFirst ? "" : " term");
-  const fp = !termFirst && dysOn() ? partsOf(item.s) : "";
-  if (fp) { const sp = document.createElement("span"); sp.className = "parts fc-parts"; sp.textContent = fp; fcEls.back.appendChild(sp); }
-  fcEls.lecHint.textContent = lecName(item.lec) + ": " + item.topic;
+  const fp = !termFirst ? pronHtml(item.s) : "";
+  if (fp) { const sp = document.createElement("span"); sp.className = "parts fc-parts"; sp.innerHTML = '<span class="psl">Sounds like</span> ' + fp; fcEls.back.appendChild(sp); }
+  fcEls.lecHint.textContent = item.topic;
   fc.busy = false;
   fcEls.card.focus({ preventScroll: true });
 }
